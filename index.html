@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DANAKITA — Aplikasi Tabungan & Simpanan 3 Role</title>
+  <title>DANAKITA — Simpanan Aman & Transparan</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -24,22 +24,65 @@
     }
   </script>
   <style>
+    :root {
+      --bg-body: radial-gradient(circle at top left, #eef6fc 0%, #f8fafc 45%, #fff5ed 100%);
+      --text-body: #0f172a;
+      --sidebar-bg: linear-gradient(180deg, #003B73 0%, #002b54 55%, #001f3d 100%);
+      --card-blue-bg: linear-gradient(135deg, #0066be 0%, #00529C 48%, #003B73 100%);
+      --glass-bg: rgba(255, 255, 255, 0.94);
+      --glass-border: rgba(255, 255, 255, 0.9);
+      --accent-1: #FF8C42;
+      --accent-2: #F37021;
+      --accent-shadow: #b4440a;
+    }
+
+    body[data-theme="dark"] {
+      --bg-body: radial-gradient(circle at top left, #0f172a 0%, #020617 60%, #1e293b 100%);
+      --text-body: #e2e8f0;
+      --sidebar-bg: linear-gradient(180deg, #0f172a 0%, #090d16 100%);
+      --card-blue-bg: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      --glass-bg: rgba(30, 41, 59, 0.90);
+      --glass-border: rgba(51, 65, 85, 0.7);
+      --accent-1: #38bdf8;
+      --accent-2: #0284c7;
+      --accent-shadow: #0369a1;
+    }
+
+    body[data-theme="emerald"] {
+      --bg-body: radial-gradient(circle at top left, #ecfdf5 0%, #f8fafc 45%, #fef3c7 100%);
+      --sidebar-bg: linear-gradient(180deg, #065f46 0%, #064e3b 55%, #022c22 100%);
+      --card-blue-bg: linear-gradient(135deg, #059669 0%, #047857 48%, #065f46 100%);
+      --accent-1: #f59e0b;
+      --accent-2: #d97706;
+      --accent-shadow: #92400e;
+    }
+
+    body[data-theme="purple"] {
+      --bg-body: radial-gradient(circle at top left, #f5f3ff 0%, #f8fafc 45%, #fce7f3 100%);
+      --sidebar-bg: linear-gradient(180deg, #4c1d95 0%, #3b0764 55%, #2e1065 100%);
+      --card-blue-bg: linear-gradient(135deg, #7c3aed 0%, #6d28d9 48%, #4c1d95 100%);
+      --accent-1: #ec4899;
+      --accent-2: #db2777;
+      --accent-shadow: #9d174d;
+    }
+
     body {
       font-family: 'Inter', system-ui, sans-serif;
-      background: radial-gradient(circle at top left, #eef6fc 0%, #f8fafc 45%, #fff5ed 100%);
-      color: #0f172a;
+      background: var(--bg-body);
+      color: var(--text-body);
+      transition: background 0.3s ease, color 0.3s ease;
     }
     .card-3d-blue {
-      background: linear-gradient(135deg, #0066be 0%, #00529C 48%, #003B73 100%);
-      box-shadow: 0 18px 34px -10px rgba(0, 59, 115, 0.45), 0 4px 10px -2px rgba(0, 82, 156, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -2px 6px rgba(0, 20, 48, 0.35);
+      background: var(--card-blue-bg);
+      box-shadow: 0 18px 34px -10px rgba(0, 0, 0, 0.35), 0 4px 10px -2px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.22);
     }
     .btn-3d-orange {
-      background: linear-gradient(180deg, #FF8C42 0%, #F37021 100%);
-      box-shadow: 0 5px 0 #b4440a, 0 10px 20px -4px rgba(243, 112, 33, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      background: linear-gradient(180deg, var(--accent-1) 0%, var(--accent-2) 100%);
+      box-shadow: 0 5px 0 var(--accent-shadow), 0 10px 20px -4px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.3);
       transition: all 0.14s ease;
     }
-    .btn-3d-orange:hover:not(:disabled) { filter: brightness(1.05); transform: translateY(-1px); }
-    .btn-3d-orange:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #b4440a, 0 4px 10px -2px rgba(243, 112, 33, 0.4); }
+    .btn-3d-orange:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
+    .btn-3d-orange:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 var(--accent-shadow); }
     .btn-3d-orange:disabled { background: #cbd5e1; box-shadow: none; cursor: not-allowed; }
     .btn-3d-blue {
       background: linear-gradient(180deg, #0066be 0%, #00529C 100%);
@@ -49,24 +92,36 @@
     .btn-3d-blue:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
     .btn-3d-blue:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 #002e5c; }
     .glass-panel {
-      background: rgba(255, 255, 255, 0.9);
+      background: var(--glass-bg);
       backdrop-filter: blur(12px);
-      box-shadow: 0 10px 28px -8px rgba(0, 59, 115, 0.10), 0 2px 6px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      border-color: var(--glass-border) !important;
+      box-shadow: 0 10px 28px -8px rgba(0, 0, 0, 0.10), 0 2px 6px rgba(15, 23, 42, 0.04);
     }
-    .sidebar-gradient { background: linear-gradient(180deg, #003B73 0%, #002b54 55%, #001f3d 100%); }
+    body[data-theme="dark"] .glass-panel h2,
+    body[data-theme="dark"] .glass-panel h3,
+    body[data-theme="dark"] #page-title { color: #f8fafc !important; }
+    body[data-theme="dark"] .glass-panel label,
+    body[data-theme="dark"] .glass-panel td { color: #cbd5e1; }
+    body[data-theme="dark"] .glass-panel input,
+    body[data-theme="dark"] .glass-panel textarea { background: #0f172a !important; color: #f8fafc !important; border-color: #334155 !important; }
+    body[data-theme="dark"] thead { background: #1e293b !important; color: #94a3b8 !important; }
+    body[data-theme="dark"] tbody tr:hover { background: rgba(51, 65, 85, 0.4) !important; }
+    body[data-theme="dark"] .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #334155 !important; }
+
+    .sidebar-gradient { background: var(--sidebar-bg); }
     .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
-    .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: rgba(0,0,0,0.05); }
     .custom-scrollbar::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; }
     @keyframes toastIn { from { transform: translateX(110%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
     .toast-anim { animation: toastIn 0.25s ease-out forwards; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col antialiased">
+<body class="min-h-screen flex flex-col antialiased" data-theme="default">
 
   <div id="toast-container" class="fixed top-4 right-4 z-[60] flex flex-col gap-2 w-full max-w-sm px-4 sm:px-0 pointer-events-none"></div>
 
   <div id="confirm-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden text-slate-900">
       <div class="p-6 space-y-4">
         <div class="flex items-start gap-3">
           <div class="w-11 h-11 rounded-2xl bg-dkorange-50 text-dkorange-500 flex items-center justify-center shrink-0 text-lg">
@@ -85,122 +140,137 @@
     </div>
   </div>
 
-  <!-- VIEW 1: AUTH -->
-  <div id="auth-view" class="min-h-screen flex flex-col lg:flex-row">
-    <div class="lg:w-5/12 sidebar-gradient text-white p-7 sm:p-10 lg:p-12 flex flex-col justify-between relative overflow-hidden">
-      <div class="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-dkorange-500/20 blur-3xl"></div>
-      <div class="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-blue-400/15 blur-3xl"></div>
+  <!-- VIEW 1: AUTH (1 LAYAR CENTER) -->
+  <div id="auth-view" class="min-h-screen w-full flex flex-col items-center justify-center p-5 sm:p-8 sidebar-gradient relative overflow-hidden">
+    <div class="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-dkorange-500/20 blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-blue-400/15 blur-3xl pointer-events-none"></div>
 
-      <div class="relative z-10">
-        <div class="flex items-center gap-3.5 mb-8">
-          <div class="w-12 h-12 rounded-2xl btn-3d-orange flex items-center justify-center text-white text-2xl font-black">
-            <i class="fa-solid fa-vault"></i>
-          </div>
-          <div>
-            <h1 class="text-2xl sm:text-3xl font-black tracking-tight leading-none">DANA<span class="text-dkorange-400">KITA</span></h1>
-            <p class="text-[11px] text-blue-200 uppercase tracking-widest font-semibold mt-1">Simpanan Aman & Transparan</p>
-          </div>
+    <div class="relative z-10 w-full max-w-md space-y-6">
+      <!-- LOGO & JUDUL DANAKITA -->
+      <div class="flex flex-col items-center text-center text-white">
+        <div class="w-14 h-14 rounded-2xl btn-3d-orange flex items-center justify-center text-white text-3xl font-black mb-3 shadow-lg">
+          <i class="fa-solid fa-vault"></i>
         </div>
-
-        <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold leading-tight mb-4">
-          Transparansi Tabungan dengan <span class="text-dkorange-400">3 Role</span> Terpisah.
-        </h2>
-        <p class="text-blue-100/85 text-sm leading-relaxed mb-7">
-          Sistem tabungan digital dengan pemisahan wewenang antara <strong>ANGGOTA</strong> (nasabah), <strong>ADMIN</strong> (pengelola), dan <strong>AUDIT</strong> (pengawas independen anti-kecurangan).
+        <h1 class="text-3xl sm:text-4xl font-black tracking-tight leading-none">
+          DANA<span class="text-dkorange-400">KITA</span>
+        </h1>
+        <p class="text-xs text-blue-200 uppercase tracking-widest font-semibold mt-1.5">
+          Simpanan Aman &amp; Transparan
         </p>
-
-        <div class="space-y-3">
-          <div class="bg-white/10 backdrop-blur-md rounded-2xl p-3.5 border border-white/15 flex items-start gap-3">
-            <div class="w-9 h-9 rounded-xl bg-dkorange-500/25 text-dkorange-400 flex items-center justify-center shrink-0"><i class="fa-solid fa-user"></i></div>
-            <div>
-              <h3 class="text-sm font-bold text-white">ANGGOTA (Nasabah)</h3>
-              <p class="text-xs text-blue-100/80">Setor, cairkan dana, pantau mutasi & ajukan hapus akun (wajib saldo Rp 0).</p>
-            </div>
-          </div>
-          <div class="bg-white/10 backdrop-blur-md rounded-2xl p-3.5 border border-white/15 flex items-start gap-3">
-            <div class="w-9 h-9 rounded-xl bg-blue-400/25 text-blue-200 flex items-center justify-center shrink-0"><i class="fa-solid fa-user-shield"></i></div>
-            <div>
-              <h3 class="text-sm font-bold text-white">ADMIN (Pengelola)</h3>
-              <p class="text-xs text-blue-100/80">Approval pendaftaran, setoran, pencairan & hapus akun saldo Rp 0.</p>
-            </div>
-          </div>
-          <div class="bg-white/10 backdrop-blur-md rounded-2xl p-3.5 border border-white/15 flex items-start gap-3">
-            <div class="w-9 h-9 rounded-xl bg-emerald-400/25 text-emerald-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-magnifying-glass-chart"></i></div>
-            <div>
-              <h3 class="text-sm font-bold text-white">AUDIT (Pengawas / Developer)</h3>
-              <p class="text-xs text-blue-100/80">Akses Read-Only penuh & Audit Trail otomatis untuk mencegah kecurangan.</p>
-            </div>
-          </div>
-        </div>
       </div>
 
-      <div class="relative z-10 mt-8 pt-5 border-t border-white/15 flex items-center justify-between gap-3">
-        <div class="inline-flex items-center gap-2 text-xs font-semibold bg-white/10 px-3.5 py-1.5 rounded-full">
+      <!-- TAB SWITCHER -->
+      <div id="auth-tabs-bar" class="bg-white/95 p-1.5 rounded-2xl border border-white/40 grid grid-cols-2 gap-1 shadow-lg">
+        <button id="tab-login-btn" onclick="switchAuthTab('login')" class="py-2.5 text-sm font-bold rounded-xl transition btn-3d-blue text-white">Masuk Akun</button>
+        <button id="tab-register-btn" onclick="switchAuthTab('register')" class="py-2.5 text-sm font-bold rounded-xl transition text-slate-600 hover:text-dkblue-700">Daftar Anggota</button>
+      </div>
+
+      <!-- LOGIN CARD -->
+      <div id="login-card" class="glass-panel rounded-3xl border border-white p-6 sm:p-8 space-y-5 shadow-2xl">
+        <div>
+          <h2 class="text-xl font-extrabold text-dkblue-900">Masuk ke DANAKITA</h2>
+          <p class="text-xs text-slate-500 mt-1">Masukkan email dan kata sandi akun Anda untuk mengakses sistem.</p>
+        </div>
+        <form id="login-form" autocomplete="off" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Email</label>
+            <div class="relative">
+              <i class="fa-regular fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+              <input type="email" id="login-email" required autocomplete="off" placeholder="nama@email.com" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 focus:border-dkblue-600 text-sm outline-none bg-white" />
+            </div>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Kata Sandi</label>
+              <button type="button" onclick="switchAuthTab('forgot')" class="text-xs font-bold text-dkorange-600 hover:underline">Lupa kata sandi?</button>
+            </div>
+            <div class="relative">
+              <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+              <input type="password" id="login-password" required autocomplete="new-password" placeholder="••••••••" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 focus:border-dkblue-600 text-sm outline-none bg-white" />
+            </div>
+          </div>
+          <button type="submit" id="btn-login-submit" class="w-full py-3 btn-3d-orange text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2">
+            <i class="fa-solid fa-right-to-bracket"></i> Masuk Sekarang
+          </button>
+        </form>
+      </div>
+
+      <!-- REGISTER CARD -->
+      <div id="register-card" class="hidden glass-panel rounded-3xl border border-white p-6 sm:p-8 space-y-5 shadow-2xl">
+        <div>
+          <h2 class="text-xl font-extrabold text-dkblue-900">Pendaftaran Anggota Baru</h2>
+          <p class="text-xs text-slate-500 mt-1">Akun baru otomatis berstatus <span class="font-bold text-amber-600">PENDING</span> hingga disetujui <strong>ADMIN</strong>.</p>
+        </div>
+        <form id="register-form" autocomplete="off" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nama Lengkap</label>
+            <input type="text" id="reg-name" required placeholder="Contoh: Dewi Lestari" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm outline-none bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">No. WhatsApp / HP</label>
+            <input type="tel" id="reg-phone" required placeholder="0812xxxxxxxx" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm outline-none bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Email</label>
+            <input type="email" id="reg-email" required placeholder="dewi@email.com" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm outline-none bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Kata Sandi</label>
+            <input type="password" id="reg-password" required minlength="6" placeholder="Minimal 6 karakter" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm outline-none bg-white" />
+          </div>
+          <button type="submit" id="btn-reg-submit" class="w-full py-3 btn-3d-orange text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2">
+            <i class="fa-solid fa-user-plus"></i> Ajukan Pendaftaran
+          </button>
+        </form>
+      </div>
+
+      <!-- FORGOT PASSWORD CARD -->
+      <div id="forgot-card" class="hidden glass-panel rounded-3xl border border-white p-6 sm:p-8 space-y-5 shadow-2xl">
+        <div>
+          <h2 class="text-xl font-extrabold text-dkblue-900">Lupa Kata Sandi</h2>
+          <p class="text-xs text-slate-500 mt-1">Masukkan email akun Anda. Kami akan mengirimkan tautan untuk mereset kata sandi.</p>
+        </div>
+        <form id="forgot-form" autocomplete="off" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Email Terdaftar</label>
+            <div class="relative">
+              <i class="fa-regular fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+              <input type="email" id="forgot-email" required placeholder="nama@email.com" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm outline-none bg-white" />
+            </div>
+          </div>
+          <button type="submit" id="btn-forgot-submit" class="w-full py-3 btn-3d-orange text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2">
+            <i class="fa-solid fa-paper-plane"></i> Kirim Link Reset Password
+          </button>
+          <button type="button" onclick="switchAuthTab('login')" class="w-full py-2 text-xs font-bold text-slate-500 hover:text-dkblue-700 transition">&larr; Kembali ke Masuk Akun</button>
+        </form>
+      </div>
+
+      <!-- RESET PASSWORD CARD -->
+      <div id="reset-card" class="hidden glass-panel rounded-3xl border border-white p-6 sm:p-8 space-y-5 shadow-2xl">
+        <div>
+          <h2 class="text-xl font-extrabold text-dkblue-900">Reset Kata Sandi Baru</h2>
+          <p class="text-xs text-slate-500 mt-1">Silakan buat kata sandi baru minimal 6 karakter untuk akun Anda.</p>
+        </div>
+        <form id="reset-form" autocomplete="off" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Kata Sandi Baru</label>
+            <input type="password" id="reset-password" required minlength="6" placeholder="Minimal 6 karakter" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm outline-none bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Ulangi Kata Sandi Baru</label>
+            <input type="password" id="reset-password-confirm" required minlength="6" placeholder="Ketik ulang kata sandi" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm outline-none bg-white" />
+          </div>
+          <button type="submit" id="btn-reset-submit" class="w-full py-3 btn-3d-orange text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2">
+            <i class="fa-solid fa-key"></i> Simpan Kata Sandi Baru
+          </button>
+        </form>
+      </div>
+
+      <!-- BADGE KEAMANAN -->
+      <div class="flex justify-center pt-1">
+        <div class="inline-flex items-center gap-2 text-xs font-semibold bg-white/10 text-blue-100 px-3.5 py-1.5 rounded-full backdrop-blur-sm">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span>Terhubung Aman • Realtime Security</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="lg:w-7/12 flex items-center justify-center p-5 sm:p-10">
-      <div class="w-full max-w-md space-y-5">
-        <div class="bg-white/80 p-1.5 rounded-2xl border border-slate-200 grid grid-cols-2 gap-1 shadow-sm">
-          <button id="tab-login-btn" onclick="switchAuthTab('login')" class="py-2.5 text-sm font-bold rounded-xl transition btn-3d-blue text-white">Masuk Akun</button>
-          <button id="tab-register-btn" onclick="switchAuthTab('register')" class="py-2.5 text-sm font-bold rounded-xl transition text-slate-600 hover:text-dkblue-700">Daftar Anggota</button>
-        </div>
-
-        <div id="login-card" class="glass-panel rounded-3xl border border-white p-6 sm:p-8 space-y-5">
-          <div>
-            <h2 class="text-xl font-extrabold text-dkblue-900">Masuk ke DANAKITA</h2>
-            <p class="text-xs text-slate-500 mt-1">Masukkan email dan kata sandi akun Anda untuk mengakses sistem.</p>
-          </div>
-          <form id="login-form" class="space-y-4">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Email</label>
-              <div class="relative">
-                <i class="fa-regular fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
-                <input type="email" id="login-email" required placeholder="nama@danakita.com" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 focus:border-dkblue-600 text-sm outline-none bg-white" />
-              </div>
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Kata Sandi</label>
-              <div class="relative">
-                <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
-                <input type="password" id="login-password" required placeholder="••••••••" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 focus:border-dkblue-600 text-sm outline-none bg-white" />
-              </div>
-            </div>
-            <button type="submit" id="btn-login-submit" class="w-full py-3 btn-3d-orange text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2">
-              <i class="fa-solid fa-right-to-bracket"></i> Masuk Sekarang
-            </button>
-          </form>
-        </div>
-
-        <div id="register-card" class="hidden glass-panel rounded-3xl border border-white p-6 sm:p-8 space-y-5">
-          <div>
-            <h2 class="text-xl font-extrabold text-dkblue-900">Pendaftaran Anggota Baru</h2>
-            <p class="text-xs text-slate-500 mt-1">Akun baru otomatis berstatus <span class="font-bold text-amber-600">PENDING</span> hingga disetujui <strong>ADMIN</strong>.</p>
-          </div>
-          <form id="register-form" class="space-y-4">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nama Lengkap</label>
-              <input type="text" id="reg-name" required placeholder="Contoh: Dewi Lestari" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm outline-none bg-white" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">No. WhatsApp / HP</label>
-              <input type="tel" id="reg-phone" required placeholder="0812xxxxxxxx" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm outline-none bg-white" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Email</label>
-              <input type="email" id="reg-email" required placeholder="dewi@email.com" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm outline-none bg-white" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Kata Sandi</label>
-              <input type="password" id="reg-password" required minlength="6" placeholder="Minimal 6 karakter" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm outline-none bg-white" />
-            </div>
-            <button type="submit" id="btn-reg-submit" class="w-full py-3 btn-3d-orange text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2">
-              <i class="fa-solid fa-user-plus"></i> Ajukan Pendaftaran
-            </button>
-          </form>
+          <span>Terhubung Aman &bull; Realtime Security</span>
         </div>
       </div>
     </div>
@@ -293,11 +363,28 @@
     let filterType = 'all';
     let pendingConfirmAction = null;
     let realtimeChannel = null;
+    let isRecoveryMode = false;
     let cacheProfiles = [], cacheTransactions = [], cacheAuditLogs = [];
 
     const formatRupiah = (n) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(Number(n || 0));
     const formatDate = (iso) => iso ? new Date(iso).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
     const getInitials = (name) => (name || 'U').split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
+
+    function applyTheme(theme) {
+      const valid = ['default', 'dark', 'emerald', 'purple'];
+      const chosen = valid.includes(theme) ? theme : 'default';
+      document.body.setAttribute('data-theme', chosen);
+      localStorage.setItem('danakita_theme', chosen);
+    }
+
+    function clearLoginForm() {
+      const lf = document.getElementById('login-form');
+      if (lf) lf.reset();
+      const le = document.getElementById('login-email');
+      const lp = document.getElementById('login-password');
+      if (le) le.value = '';
+      if (lp) lp.value = '';
+    }
 
     function statusBadge(status) {
       const map = { ACTIVE: 'bg-emerald-100 text-emerald-800 border-emerald-200', APPROVED: 'bg-emerald-100 text-emerald-800 border-emerald-200', PENDING: 'bg-amber-100 text-amber-800 border-amber-200', DELETION_REQUESTED: 'bg-orange-100 text-orange-800 border-orange-200', REJECTED: 'bg-rose-100 text-rose-800 border-rose-200', DELETED: 'bg-slate-200 text-slate-700 border-slate-300' };
@@ -334,12 +421,27 @@
     });
 
     function switchAuthTab(tab) {
-      const isLogin = tab === 'login';
-      document.getElementById('tab-login-btn').className = isLogin ? 'py-2.5 text-sm font-bold rounded-xl transition btn-3d-blue text-white' : 'py-2.5 text-sm font-bold rounded-xl transition text-slate-600 hover:text-dkblue-700';
-      document.getElementById('tab-register-btn').className = !isLogin ? 'py-2.5 text-sm font-bold rounded-xl transition btn-3d-blue text-white' : 'py-2.5 text-sm font-bold rounded-xl transition text-slate-600 hover:text-dkblue-700';
-      document.getElementById('login-card').classList.toggle('hidden', !isLogin);
-      document.getElementById('register-card').classList.toggle('hidden', isLogin);
+      const showTabs = tab === 'login' || tab === 'register';
+      document.getElementById('auth-tabs-bar').classList.toggle('hidden', !showTabs);
+      document.getElementById('tab-login-btn').className = tab === 'login' ? 'py-2.5 text-sm font-bold rounded-xl transition btn-3d-blue text-white' : 'py-2.5 text-sm font-bold rounded-xl transition text-slate-600 hover:text-dkblue-700';
+      document.getElementById('tab-register-btn').className = tab === 'register' ? 'py-2.5 text-sm font-bold rounded-xl transition btn-3d-blue text-white' : 'py-2.5 text-sm font-bold rounded-xl transition text-slate-600 hover:text-dkblue-700';
+      document.getElementById('login-card').classList.toggle('hidden', tab !== 'login');
+      document.getElementById('register-card').classList.toggle('hidden', tab !== 'register');
+      document.getElementById('forgot-card').classList.toggle('hidden', tab !== 'forgot');
+      document.getElementById('reset-card').classList.toggle('hidden', tab !== 'reset');
+      if (tab === 'login') clearLoginForm();
     }
+
+    sb.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        isRecoveryMode = true;
+        document.getElementById('app-view').classList.add('hidden');
+        document.getElementById('app-view').classList.remove('flex');
+        document.getElementById('auth-view').classList.remove('hidden');
+        switchAuthTab('reset');
+        showToast('Silakan masukkan kata sandi baru Anda.', 'info');
+      }
+    });
 
     document.getElementById('login-form').addEventListener('submit', async e => {
       e.preventDefault();
@@ -349,7 +451,11 @@
       const password = document.getElementById('login-password').value;
       const { error } = await sb.auth.signInWithPassword({ email, password });
       btn.disabled = false; btn.innerHTML = `<i class="fa-solid fa-right-to-bracket"></i> Masuk Sekarang`;
-      if (error) return showToast('Login gagal: ' + error.message, 'error');
+      if (error) {
+        clearLoginForm();
+        return showToast('Login gagal: ' + error.message, 'error');
+      }
+      clearLoginForm();
       await initSession();
     });
 
@@ -366,18 +472,51 @@
       if (error) return showToast('Gagal daftar: ' + error.message, 'error');
       if (data.user) {
         await sb.from('profiles').insert({ id: data.user.id, full_name, email, phone, role: 'ANGGOTA', status: 'PENDING', balance: 0 });
+        await sb.auth.signOut();
       }
       showToast('Pendaftaran berhasil! Tunggu persetujuan ADMIN.', 'success');
       e.target.reset(); switchAuthTab('login');
+    });
+
+    document.getElementById('forgot-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn = document.getElementById('btn-forgot-submit');
+      btn.disabled = true; btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Mengirim...`;
+      const email = document.getElementById('forgot-email').value.trim();
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+      btn.disabled = false; btn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> Kirim Link Reset Password`;
+      if (error) return showToast('Gagal mengirim link: ' + error.message, 'error');
+      showToast('Link reset password telah dikirim ke email Anda.', 'success');
+      e.target.reset();
+      switchAuthTab('login');
+    });
+
+    document.getElementById('reset-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const p1 = document.getElementById('reset-password').value;
+      const p2 = document.getElementById('reset-password-confirm').value;
+      if (p1 !== p2) return showToast('Konfirmasi kata sandi tidak cocok!', 'error');
+      const btn = document.getElementById('btn-reset-submit');
+      btn.disabled = true; btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...`;
+      const { error } = await sb.auth.updateUser({ password: p1 });
+      btn.disabled = false; btn.innerHTML = `<i class="fa-solid fa-key"></i> Simpan Kata Sandi Baru`;
+      if (error) return showToast('Gagal reset password: ' + error.message, 'error');
+      isRecoveryMode = false;
+      await sb.auth.signOut();
+      e.target.reset();
+      switchAuthTab('login');
+      showToast('Kata sandi berhasil diperbarui! Silakan login kembali.', 'success');
     });
 
     async function logout() {
       if (realtimeChannel) { sb.removeChannel(realtimeChannel); realtimeChannel = null; }
       await sb.auth.signOut();
       currentUser = null;
+      clearLoginForm();
       document.getElementById('app-view').classList.add('hidden');
       document.getElementById('app-view').classList.remove('flex');
       document.getElementById('auth-view').classList.remove('hidden');
+      switchAuthTab('login');
       showToast('Berhasil keluar dari akun.', 'info');
     }
 
@@ -389,20 +528,24 @@
     }
 
     async function initSession() {
+      if (isRecoveryMode) return;
       const { data: { session } } = await sb.auth.getSession();
-      if (!session) return;
+      if (!session) {
+        clearLoginForm();
+        return;
+      }
       const { data: profile, error } = await sb.from('profiles').select('*').eq('id', session.user.id).single();
       if (error || !profile) {
         showToast('Gagal memuat profil: ' + (error?.message || 'Profil belum terdaftar.'), 'error');
-        await sb.auth.signOut(); return;
+        await sb.auth.signOut(); clearLoginForm(); return;
       }
       if (profile.status === 'PENDING') {
         showToast('Akun Anda masih berstatus PENDING menunggu approval ADMIN.', 'warning');
-        await sb.auth.signOut(); return;
+        await sb.auth.signOut(); clearLoginForm(); return;
       }
       if (['REJECTED', 'DELETED'].includes(profile.status)) {
         showToast('Akun ini sudah tidak aktif.', 'error');
-        await sb.auth.signOut(); return;
+        await sb.auth.signOut(); clearLoginForm(); return;
       }
       currentUser = profile; currentTab = 'dashboard';
       document.getElementById('auth-view').classList.add('hidden');
@@ -441,6 +584,8 @@
           sb.from('transactions').select('*').order('created_at', { ascending: false })
         ]);
         cacheProfiles = profs || []; cacheTransactions = txs || [];
+        const me = cacheProfiles.find(p => p.id === currentUser.id);
+        if (me) currentUser = me;
       } else {
         const [{ data: profs }, { data: txs }, { data: logs }] = await Promise.all([
           sb.from('profiles').select('*').order('created_at', { ascending: false }),
@@ -448,6 +593,8 @@
           sb.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(150)
         ]);
         cacheProfiles = profs || []; cacheTransactions = txs || []; cacheAuditLogs = logs || [];
+        const me = cacheProfiles.find(p => p.id === currentUser.id);
+        if (me) currentUser = me;
       }
       renderSidebar(); renderContent();
       if (notify) showToast('Data diperbarui.', 'info');
@@ -506,6 +653,8 @@
         ];
       }
 
+      nav.push({ id: 'settings', label: 'Pengaturan Profil & Tema', icon: 'fa-gear' });
+
       document.getElementById('sidebar-nav').innerHTML = nav.map(item => {
         const active = currentTab === item.id;
         return `<button onclick="setTab('${item.id}')" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${active ? 'btn-3d-orange text-white' : 'text-blue-100/80 hover:bg-white/10 hover:text-white'}"><span class="flex items-center gap-3"><i class="fa-solid ${item.icon} w-4 text-center"></i><span>${item.label}</span></span>${item.badge > 0 ? `<span class="px-2 py-0.5 text-[10px] font-black rounded-full ${active ? 'bg-white text-dkorange-600' : 'bg-dkorange-500 text-white'}">${item.badge}</span>` : ''}</button>`;
@@ -514,6 +663,13 @@
 
     function renderContent() {
       const c = document.getElementById('main-content'), title = document.getElementById('page-title'), sub = document.getElementById('page-subtitle');
+      if (currentTab === 'settings') {
+        title.textContent = 'Pengaturan Profil & Tema';
+        sub.textContent = 'Kelola informasi akun, kata sandi, dan tampilan aplikasi Anda.';
+        c.innerHTML = viewProfileSettings();
+        return;
+      }
+
       if (currentUser.role === 'ANGGOTA') {
         if (currentTab === 'dashboard') { title.textContent = 'Ringkasan Anggota'; sub.textContent = `Selamat datang kembali, ${currentUser.full_name}.`; c.innerHTML = viewAnggotaDashboard(); }
         else if (currentTab === 'deposit') { title.textContent = 'Setor Tabungan Baru'; sub.textContent = 'Setoran akan berstatus PENDING hingga disetujui ADMIN.'; c.innerHTML = viewAnggotaDeposit(); }
@@ -533,6 +689,87 @@
         else if (currentTab === 'audit_members') { title.textContent = 'Data Anggota & Saldo (Read-Only)'; sub.textContent = 'Pantau seluruh saldo dan status akun anggota.'; c.innerHTML = viewAuditMembers(); }
         else if (currentTab === 'all_mutations') { title.textContent = 'Seluruh Mutasi Transaksi (Read-Only)'; sub.textContent = 'Pemeriksaan silang transaksi seluruh anggota.'; c.innerHTML = viewAllMutationsTable(); }
       }
+    }
+
+    function viewProfileSettings() {
+      const currentTheme = localStorage.getItem('danakita_theme') || 'default';
+      const themes = [
+        { id: 'default', name: 'Biru Klasik', desc: 'Nuansa biru & oranye profesional', preview: 'linear-gradient(135deg, #00529C, #F37021)' },
+        { id: 'dark', name: 'Dark Mode', desc: 'Nyaman di mata saat malam hari', preview: 'linear-gradient(135deg, #0f172a, #0284c7)' },
+        { id: 'emerald', name: 'Emerald Gold', desc: 'Elegan hijau zamrud & emas', preview: 'linear-gradient(135deg, #065f46, #d97706)' },
+        { id: 'purple', name: 'Ungu Elegan', desc: 'Modern & dinamis', preview: 'linear-gradient(135deg, #4c1d95, #db2777)' }
+      ];
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="glass-panel rounded-3xl border border-white p-6 space-y-5">
+            <h3 class="font-extrabold text-dkblue-900 flex items-center gap-2"><i class="fa-solid fa-user-pen text-dkorange-500"></i> Informasi Profil</h3>
+            <form onsubmit="handleUpdateProfile(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Email Akun</label>
+                <input type="email" value="${currentUser.email}" disabled class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-500 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nama Lengkap</label>
+                <input type="text" id="prof-name" required value="${currentUser.full_name || ''}" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-dkblue-600" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">No. WhatsApp / HP</label>
+                <input type="tel" id="prof-phone" value="${currentUser.phone || ''}" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-dkblue-600" />
+              </div>
+              <button type="submit" class="w-full py-2.5 btn-3d-orange text-white font-bold rounded-xl text-sm"><i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Perubahan Profil</button>
+            </form>
+          </div>
+
+          <div class="space-y-6">
+            <div class="glass-panel rounded-3xl border border-white p-6 space-y-4">
+              <h3 class="font-extrabold text-dkblue-900 flex items-center gap-2"><i class="fa-solid fa-palette text-dkorange-500"></i> Tampilan & Tema</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                ${themes.map(t => `
+                  <button type="button" onclick="applyTheme('${t.id}'); renderContent(); showToast('Tema diubah ke ${t.name}', 'info');" class="p-3 rounded-2xl border text-left transition flex items-center gap-3 ${currentTheme === t.id ? 'border-dkorange-500 ring-2 ring-dkorange-400/40 bg-white/80' : 'border-slate-200 hover:border-dkblue-300 bg-white/40'}">
+                    <div class="w-9 h-9 rounded-xl shrink-0 shadow-inner" style="background: ${t.preview}"></div>
+                    <div class="min-w-0">
+                      <p class="text-xs font-extrabold truncate text-slate-800">${t.name}</p>
+                      <p class="text-[10px] text-slate-500 truncate">${t.desc}</p>
+                    </div>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="glass-panel rounded-3xl border border-white p-6 space-y-4">
+              <h3 class="font-extrabold text-dkblue-900 flex items-center gap-2"><i class="fa-solid fa-key text-dkorange-500"></i> Ganti Kata Sandi</h3>
+              <form onsubmit="handleChangePassword(event)" class="space-y-3">
+                <input type="password" id="new-pass" required minlength="6" placeholder="Kata sandi baru (min. 6 karakter)" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-dkblue-600" />
+                <input type="password" id="new-pass-confirm" required minlength="6" placeholder="Ulangi kata sandi baru" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-dkblue-600" />
+                <button type="submit" class="w-full py-2.5 btn-3d-blue text-white font-bold rounded-xl text-sm"><i class="fa-solid fa-lock mr-1"></i> Perbarui Kata Sandi</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function handleUpdateProfile(e) {
+      e.preventDefault();
+      const full_name = document.getElementById('prof-name').value.trim();
+      const phone = document.getElementById('prof-phone').value.trim();
+      const { error } = await sb.from('profiles').update({ full_name, phone }).eq('id', currentUser.id);
+      if (error) return showToast('Gagal memperbarui profil: ' + error.message, 'error');
+      currentUser.full_name = full_name;
+      currentUser.phone = phone;
+      renderSidebar();
+      showToast('Profil berhasil diperbarui!', 'success');
+    }
+
+    async function handleChangePassword(e) {
+      e.preventDefault();
+      const p1 = document.getElementById('new-pass').value;
+      const p2 = document.getElementById('new-pass-confirm').value;
+      if (p1 !== p2) return showToast('Konfirmasi kata sandi tidak cocok!', 'error');
+      const { error } = await sb.auth.updateUser({ password: p1 });
+      if (error) return showToast('Gagal ganti kata sandi: ' + error.message, 'error');
+      e.target.reset();
+      showToast('Kata sandi berhasil diperbarui!', 'success');
     }
 
     function viewAnggotaDashboard() {
@@ -654,7 +891,11 @@
       return `<div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="p-4 border-b border-slate-100 flex flex-wrap gap-2 justify-between"><div class="flex gap-1.5">${['all', 'SETORAN', 'PENCAIRAN'].map(tp => `<button onclick="filterType='${tp}'; renderContent();" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${filterType === tp ? 'bg-dkorange-500 text-white' : 'bg-slate-100 text-slate-600'}">${tp === 'all' ? 'SEMUA TIPE' : tp}</button>`).join('')}</div><div class="flex gap-1.5">${['all', 'PENDING', 'APPROVED', 'REJECTED'].map(st => `<button onclick="filterStatus='${st}'; renderContent();" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${filterStatus === st ? 'bg-dkblue-700 text-white' : 'bg-slate-100 text-slate-600'}">${st === 'all' ? 'SEMUA STATUS' : st}</button>`).join('')}</div></div><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3">Tanggal</th><th class="px-5 py-3">Anggota</th><th class="px-5 py-3">Tipe</th><th class="px-5 py-3">Catatan</th><th class="px-5 py-3 text-right">Nominal</th><th class="px-5 py-3 text-center">Status</th></tr></thead><tbody class="divide-y divide-slate-100">${list.length === 0 ? `<tr><td colspan="6" class="text-center py-8 text-slate-400">Tidak ada data mutasi.</td></tr>` : list.map(t => `<tr class="hover:bg-slate-50"><td class="px-5 py-3 text-xs text-slate-500 whitespace-nowrap">${formatDate(t.created_at)}</td><td class="px-5 py-3 font-bold text-slate-800 whitespace-nowrap">${getUserName(t.user_id)}</td><td class="px-5 py-3 font-bold ${t.type === 'SETORAN' ? 'text-emerald-700' : 'text-rose-700'}">${t.type}</td><td class="px-5 py-3 text-xs text-slate-600">${t.notes || '-'}</td><td class="px-5 py-3 text-right font-extrabold ${t.type === 'SETORAN' ? 'text-emerald-600' : 'text-rose-600'}">${t.type === 'SETORAN' ? '+' : '-'}${formatRupiah(t.amount)}</td><td class="px-5 py-3 text-center">${statusBadge(t.status)}</td></tr>`).join('')}</tbody></table></div></div>`;
     }
 
-    window.addEventListener('DOMContentLoaded', initSession);
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme(localStorage.getItem('danakita_theme') || 'default');
+      clearLoginForm();
+      initSession();
+    });
   </script>
 </body>
 </html>
