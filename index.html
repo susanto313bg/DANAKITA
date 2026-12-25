@@ -3,9 +3,695 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DANAKITA — Aplikasi Tabungan & Simpanan 3 Role</title>
-  <!-- Tailwind CSS CDN -->
+  <title>DANAKITA — Aplikasi Tabungan & Audit Transparan</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-…</html>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Plus Jakarta Sans', sans-serif; }
+    body {
+      background: linear-gradient(135deg, #f0f6fc 0%, #e4eef9 50%, #fdf4ec 100%);
+      min-height: 100vh;
+    }
+    .bg-bri-gradient {
+      background: linear-gradient(135deg, #00529C 0%, #003B73 100%);
+    }
+    .bg-orange-gradient {
+      background: linear-gradient(135deg, #F37021 0%, #FF8C42 100%);
+    }
+    .card-3d {
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 20px 40px -12px rgba(0, 59, 115, 0.14), 0 4px 12px rgba(0, 59, 115, 0.06);
+      border-radius: 20px;
+    }
+    .card-balance-3d {
+      background: linear-gradient(135deg, #00529C 0%, #003B73 60%, #002952 100%);
+      box-shadow: 0 22px 45px -10px rgba(0, 59, 115, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      border-radius: 22px;
+      position: relative;
+      overflow: hidden;
+    }
+    .card-balance-3d::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -20%;
+      width: 260px;
+      height: 260px;
+      background: radial-gradient(circle, rgba(243, 112, 33, 0.35) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .btn-orange-3d {
+      background: linear-gradient(180deg, #FF8538 0%, #F37021 100%);
+      box-shadow: 0 6px 0 #c9550e, 0 12px 20px rgba(243, 112, 33, 0.32);
+      transition: all 0.15s ease;
+    }
+    .btn-orange-3d:hover { filter: brightness(1.04); }
+    .btn-orange-3d:active {
+      transform: translateY(3px);
+      box-shadow: 0 3px 0 #c9550e, 0 6px 12px rgba(243, 112, 33, 0.25);
+    }
+    .btn-blue-3d {
+      background: linear-gradient(180deg, #0a63b5 0%, #00529C 100%);
+      box-shadow: 0 6px 0 #003666, 0 10px 18px rgba(0, 82, 156, 0.28);
+      transition: all 0.15s ease;
+    }
+    .btn-blue-3d:hover { filter: brightness(1.05); }
+    .btn-blue-3d:active {
+      transform: translateY(3px);
+      box-shadow: 0 3px 0 #003666;
+    }
+    .tab-active {
+      background: #00529C;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(0, 82, 156, 0.25);
+    }
+    .pulse-dot {
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed top-5 right-5 z-50 hidden max-w-sm rounded-2xl px-5 py-3.5 text-sm font-semibold text-white shadow-2xl transition-all"></div>
+
+  <!-- ================= HALAMAN AUTH (LOGIN & DAFTAR) ================= -->
+  <div id="view-auth" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md card-3d p-7 sm:p-8">
+      <!-- Brand Header -->
+      <div class="text-center mb-7">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-bri-gradient text-white font-extrabold text-2xl shadow-lg mb-3 relative">
+          DK
+          <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-orange-gradient border-2 border-white"></span>
+        </div>
+        <h1 class="text-3xl font-extrabold tracking-tight text-[#003B73]">
+          DANA<span class="text-[#F37021]">KITA</span>
+        </h1>
+        <p class="text-xs font-medium text-slate-500 mt-1">
+          Sistem Tabungan Transparan • Terawasi & Realtime
+        </p>
+      </div>
+
+      <!-- Tab Login / Daftar -->
+      <div class="grid grid-cols-2 gap-2 p-1.5 bg-slate-100 rounded-xl mb-6">
+        <button id="auth-tab-login" onclick="switchAuthTab('login')" class="py-2.5 text-sm font-bold rounded-lg transition tab-active">
+          Masuk
+        </button>
+        <button id="auth-tab-register" onclick="switchAuthTab('register')" class="py-2.5 text-sm font-bold rounded-lg transition text-slate-600 hover:text-[#00529C]">
+          Daftar Anggota
+        </button>
+      </div>
+
+      <!-- Form Login -->
+      <form id="form-login" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wider">Email</label>
+          <input id="login-email" type="email" required placeholder="nama@email.com"
+            class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#00529C] focus:ring-2 focus:ring-blue-100 outline-none text-sm transition" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wider">Password</label>
+          <input id="login-password" type="password" required placeholder="••••••••"
+            class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#00529C] focus:ring-2 focus:ring-blue-100 outline-none text-sm transition" />
+        </div>
+        <button type="submit" id="btn-login"
+          class="w-full py-3.5 rounded-xl text-white font-bold text-sm btn-orange-3d mt-2">
+          Masuk ke DANAKITA
+        </button>
+      </form>
+
+      <!-- Form Register -->
+      <form id="form-register" onsubmit="handleRegister(event)" class="space-y-4 hidden">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wider">Nama Lengkap</label>
+          <input id="reg-name" type="text" required placeholder="Sesuai identitas"
+            class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#00529C] focus:ring-2 focus:ring-blue-100 outline-none text-sm transition" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wider">Nomor HP / WhatsApp</label>
+          <input id="reg-phone" type="tel" required placeholder="08xxxxxxxxxx"
+            class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#00529C] focus:ring-2 focus:ring-blue-100 outline-none text-sm transition" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wider">Email</label>
+          <input id="reg-email" type="email" required placeholder="nama@email.com"
+            class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#00529C] focus:ring-2 focus:ring-blue-100 outline-none text-sm transition" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wider">Buat Password</label>
+          <input id="reg-password" type="password" required minlength="6" placeholder="Minimal 6 karakter"
+            class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#00529C] focus:ring-2 focus:ring-blue-100 outline-none text-sm transition" />
+        </div>
+        <button type="submit" id="btn-register"
+          class="w-full py-3.5 rounded-xl text-white font-bold text-sm btn-blue-3d mt-2">
+          Ajukan Pendaftaran
+        </button>
+        <p class="text-[11px] text-center text-slate-500">
+          Akun baru akan berstatus <b>PENDING</b> hingga disetujui oleh Admin.
+        </p>
+      </form>
+
+      <div class="mt-7 pt-5 border-t border-slate-100 flex items-center justify-center gap-2 text-[11px] font-semibold text-slate-400">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 pulse-dot"></span>
+        <span>Terhubung Aman • Realtime Security</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SHELL APLIKASI UTAMA ================= -->
+  <div id="view-app" class="hidden min-h-screen flex flex-col">
+    <!-- Top Navbar -->
+    <header class="bg-bri-gradient text-white shadow-lg sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center font-extrabold text-lg border border-white/20">
+            DK
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-lg tracking-tight leading-none">
+                DANA<span class="text-[#FF9E5E]">KITA</span>
+              </span>
+              <span id="badge-role" class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-[#F37021] text-white"></span>
+            </div>
+            <div class="flex items-center gap-1.5 text-[11px] text-blue-100 mt-0.5">
+              <span id="rt-dot" class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>
+              <span id="rt-text">Realtime Aktif</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="hidden sm:block text-right">
+            <div id="nav-user-name" class="text-sm font-bold leading-tight"></div>
+            <div id="nav-user-email" class="text-[11px] text-blue-200"></div>
+          </div>
+          <button onclick="handleLogout()"
+            class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-bold transition">
+            Keluar
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
+
+      <!-- ===== ROLE: ANGGOTA ===== -->
+      <section id="section-anggota" class="hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Kartu Saldo 3D -->
+          <div class="card-balance-3d text-white p-6 flex flex-col justify-between min-h-[200px]">
+            <div class="flex items-center justify-between relative z-10">
+              <span class="text-xs font-semibold uppercase tracking-widest text-blue-200">Total Saldo Tabungan</span>
+              <span class="px-2.5 py-1 rounded-full bg-white/15 text-[10px] font-bold">AKTIF</span>
+            </div>
+            <div class="relative z-10 my-4">
+              <div id="anggota-balance" class="text-3xl sm:text-4xl font-extrabold tracking-tight">Rp 0</div>
+              <p class="text-xs text-blue-200 mt-1">Saldo otomatis ter-update saat disetujui Admin</p>
+            </div>
+            <div class="relative z-10 flex items-center justify-between text-xs text-blue-100 border-t border-white/15 pt-3">
+              <span id="anggota-card-name" class="font-semibold">Anggota</span>
+              <span class="font-mono text-[#FF9E5E] font-bold">DANAKITA</span>
+            </div>
+          </div>
+
+          <!-- Form Transaksi -->
+          <div class="lg:col-span-2 card-3d p-6">
+            <h2 class="text-base font-extrabold text-[#003B73] mb-4">Ajukan Transaksi Tabungan</h2>
+            <form onsubmit="submitTransaction(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1.5">Jenis Transaksi</label>
+                <select id="tx-type" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold focus:border-[#00529C] outline-none">
+                  <option value="SETORAN">Setoran Tabungan (+)</option>
+                  <option value="PENCAIRAN">Pengajuan Pencairan (-)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1.5">Nominal (Rp)</label>
+                <input id="tx-amount" type="number" min="1000" step="1000" required placeholder="Contoh: 50000"
+                  class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold focus:border-[#00529C] outline-none" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-slate-600 mb-1.5">Catatan / Keterangan (Opsional)</label>
+                <input id="tx-notes" type="text" placeholder="Contoh: Tabungan bulan ini / Transfer BCA"
+                  class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:border-[#00529C] outline-none" />
+              </div>
+              <div class="sm:col-span-2 flex justify-end">
+                <button type="submit" id="btn-submit-tx"
+                  class="w-full sm:w-auto px-7 py-3 rounded-xl text-white font-bold text-sm btn-orange-3d">
+                  Kirim Pengajuan
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Riwayat Mutasi Anggota -->
+        <div class="card-3d p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-extrabold text-[#003B73]">Mutasi & Riwayat Transaksi Saya</h2>
+            <span id="anggota-tx-count" class="text-xs font-bold text-slate-500 bg-slate-100 px-3 py-1 rounded-full">0 data</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="text-xs uppercase text-slate-500 bg-slate-50 border-b">
+                <tr>
+                  <th class="px-4 py-3 rounded-tl-xl">Tanggal</th>
+                  <th class="px-4 py-3">Jenis</th>
+                  <th class="px-4 py-3">Nominal</th>
+                  <th class="px-4 py-3">Status</th>
+                  <th class="px-4 py-3 rounded-tr-xl">Catatan</th>
+                </tr>
+              </thead>
+              <tbody id="anggota-tx-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Pengajuan Hapus Akun -->
+        <div class="card-3d p-6 border border-red-100">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 class="text-base font-extrabold text-red-600">Pengajuan Hapus Akun</h3>
+              <p class="text-xs text-slate-500 mt-1">
+                Akun hanya dapat diajukan penghapusan apabila <b>saldo tepat Rp 0</b> dan wajib disetujui Admin.
+              </p>
+            </div>
+            <button id="btn-request-delete" onclick="requestAccountDeletion()"
+              class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow transition disabled:opacity-40 disabled:cursor-not-allowed">
+              Ajukan Hapus Akun
+            </button>
+          </div>
+          <div id="delete-warning" class="mt-3 text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5 hidden"></div>
+        </div>
+      </section>
+
+      <!-- ===== ROLE: ADMIN ===== -->
+      <section id="section-admin" class="hidden space-y-6">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="card-3d p-5">
+            <div class="text-xs font-bold text-slate-500 uppercase">Total Saldo Anggota</div>
+            <div id="admin-stat-balance" class="text-xl font-extrabold text-[#00529C] mt-1">Rp 0</div>
+          </div>
+          <div class="card-3d p-5">
+            <div class="text-xs font-bold text-slate-500 uppercase">Pendaftaran Pending</div>
+            <div id="admin-stat-pending-users" class="text-xl font-extrabold text-[#F37021] mt-1">0</div>
+          </div>
+          <div class="card-3d p-5">
+            <div class="text-xs font-bold text-slate-500 uppercase">Transaksi Pending</div>
+            <div id="admin-stat-pending-tx" class="text-xl font-extrabold text-[#F37021] mt-1">0</div>
+          </div>
+          <div class="card-3d p-5">
+            <div class="text-xs font-bold text-slate-500 uppercase">Pengajuan Hapus Akun</div>
+            <div id="admin-stat-delete-req" class="text-xl font-extrabold text-red-600 mt-1">0</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button onclick="switchAdminTab('tx')" id="admin-tab-tx" class="px-4 py-2 rounded-xl text-xs font-bold bg-white shadow-sm tab-active">Approval Transaksi</button>
+          <button onclick="switchAdminTab('users')" id="admin-tab-users" class="px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 shadow-sm">Approval Anggota</button>
+          <button onclick="switchAdminTab('deletions')" id="admin-tab-deletions" class="px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 shadow-sm">Approval Hapus Akun</button>
+          <button onclick="switchAdminTab('all')" id="admin-tab-all" class="px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 shadow-sm">Daftar Semua Anggota</button>
+        </div>
+
+        <div class="card-3d p-6 overflow-x-auto">
+          <div id="admin-content-area"></div>
+        </div>
+      </section>
+
+      <!-- ===== ROLE: AUDIT (READ-ONLY) ===== -->
+      <section id="section-audit" class="hidden space-y-6">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="card-3d p-5 border-l-4 border-[#00529C]">
+            <div class="text-xs font-bold text-slate-500 uppercase">Total Kas Sistem</div>
+            <div id="audit-stat-balance" class="text-xl font-extrabold text-[#003B73] mt-1">Rp 0</div>
+          </div>
+          <div class="card-3d p-5 border-l-4 border-emerald-500">
+            <div class="text-xs font-bold text-slate-500 uppercase">Total Anggota</div>
+            <div id="audit-stat-users" class="text-xl font-extrabold text-emerald-700 mt-1">0</div>
+          </div>
+          <div class="card-3d p-5 border-l-4 border-[#F37021]">
+            <div class="text-xs font-bold text-slate-500 uppercase">Total Transaksi</div>
+            <div id="audit-stat-tx" class="text-xl font-extrabold text-[#F37021] mt-1">0</div>
+          </div>
+          <div class="card-3d p-5 border-l-4 border-slate-700">
+            <div class="text-xs font-bold text-slate-500 uppercase">Total Log Audit</div>
+            <div id="audit-stat-logs" class="text-xl font-extrabold text-slate-800 mt-1">0</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button onclick="switchAuditTab('logs')" id="audit-tab-logs" class="px-4 py-2 rounded-xl text-xs font-bold bg-white shadow-sm tab-active">Audit Trail Realtime</button>
+          <button onclick="switchAuditTab('profiles')" id="audit-tab-profiles" class="px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 shadow-sm">Monitoring Akun & Saldo</button>
+          <button onclick="switchAuditTab('tx')" id="audit-tab-tx" class="px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 shadow-sm">Monitoring Transaksi</button>
+        </div>
+
+        <div class="card-3d p-6 overflow-x-auto">
+          <div id="audit-content-area"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="py-4 text-center text-[11px] font-medium text-slate-400">
+      © 2026 DANAKITA • Sistem Tabungan 3 Role (Anggota, Admin, Audit)
+    </footer>
+  </div>
+
+  <!-- ================= SCRIPT PRODUKSI SUPABASE ================= -->
+  <script>
+    const SUPABASE_URL = 'https://oxnmjfttvfujtowfgxmg.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_XuY-ROj6SG7M_UnftMQoWg_aeLmx01c';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let currentProfile = null;
+    let realtimeChannel = null;
+    let adminActiveTab = 'tx';
+    let auditActiveTab = 'logs';
+    let cacheProfiles = [];
+    let cacheTransactions = [];
+    let cacheAuditLogs = [];
+
+    const fmtRp = (n) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(n || 0));
+    const fmtDate = (iso) => iso ? new Date(iso).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
+
+    function showToast(msg, type = 'success') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = `fixed top-5 right-5 z-50 max-w-sm rounded-2xl px-5 py-3.5 text-sm font-semibold text-white shadow-2xl transition-all ${
+        type === 'error' ? 'bg-red-600' : type === 'warn' ? 'bg-amber-600' : 'bg-[#00529C]'
+      }`;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 3800);
+    }
+
+    function statusBadge(status) {
+      const map = {
+        PENDING: 'bg-amber-100 text-amber-800',
+        APPROVED: 'bg-emerald-100 text-emerald-800',
+        ACTIVE: 'bg-emerald-100 text-emerald-800',
+        REJECTED: 'bg-red-100 text-red-800',
+        DELETION_REQUESTED: 'bg-orange-100 text-orange-800',
+        DELETED: 'bg-slate-200 text-slate-600'
+      };
+      return `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${map[status] || 'bg-slate-100 text-slate-700'}">${status}</span>`;
+    }
+
+    function switchAuthTab(tab) {
+      const isLogin = tab === 'login';
+      document.getElementById('form-login').classList.toggle('hidden', !isLogin);
+      document.getElementById('form-register').classList.toggle('hidden', isLogin);
+      document.getElementById('auth-tab-login').className = isLogin ? 'py-2.5 text-sm font-bold rounded-lg transition tab-active' : 'py-2.5 text-sm font-bold rounded-lg transition text-slate-600';
+      document.getElementById('auth-tab-register').className = !isLogin ? 'py-2.5 text-sm font-bold rounded-lg transition tab-active' : 'py-2.5 text-sm font-bold rounded-lg transition text-slate-600';
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-login');
+      btn.disabled = true; btn.textContent = 'Memproses...';
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      btn.disabled = false; btn.textContent = 'Masuk ke DANAKITA';
+      if (error) return showToast('Login gagal: ' + error.message, 'error');
+      await initSession();
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-register');
+      btn.disabled = true; btn.textContent = 'Mendaftarkan...';
+      const full_name = document.getElementById('reg-name').value.trim();
+      const phone = document.getElementById('reg-phone').value.trim();
+      const email = document.getElementById('reg-email').value.trim();
+      const password = document.getElementById('reg-password').value;
+
+      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name, phone } } });
+      btn.disabled = false; btn.textContent = 'Ajukan Pendaftaran';
+      if (error) return showToast('Gagal daftar: ' + error.message, 'error');
+
+      if (data.user) {
+        await sb.from('profiles').insert({
+          id: data.user.id, full_name, email, phone, role: 'ANGGOTA', status: 'PENDING', balance: 0
+        });
+      }
+      showToast('Pendaftaran berhasil! Tunggu persetujuan Admin.');
+      e.target.reset();
+      switchAuthTab('login');
+    }
+
+    async function handleLogout() {
+      if (realtimeChannel) { sb.removeChannel(realtimeChannel); realtimeChannel = null; }
+      await sb.auth.signOut();
+      currentProfile = null;
+      document.getElementById('view-app').classList.add('hidden');
+      document.getElementById('view-auth').classList.remove('hidden');
+    }
+
+    async function initSession() {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) return;
+
+      const { data: profile, error } = await sb.from('profiles').select('*').eq('id', session.user.id).single();
+      if (error || !profile) {
+        showToast('Profil akun belum terdaftar di database.', 'error');
+        await sb.auth.signOut();
+        return;
+      }
+
+      if (profile.status === 'PENDING') {
+        showToast('Akun Anda masih menunggu persetujuan Admin.', 'warn');
+        await sb.auth.signOut();
+        return;
+      }
+      if (['REJECTED', 'DELETED'].includes(profile.status)) {
+        showToast('Akun ini sudah tidak aktif.', 'error');
+        await sb.auth.signOut();
+        return;
+      }
+
+      currentProfile = profile;
+      document.getElementById('view-auth').classList.add('hidden');
+      document.getElementById('view-app').classList.remove('hidden');
+      document.getElementById('nav-user-name').textContent = profile.full_name;
+      document.getElementById('nav-user-email').textContent = profile.email;
+      document.getElementById('badge-role').textContent = profile.role;
+
+      document.getElementById('section-anggota').classList.toggle('hidden', profile.role !== 'ANGGOTA');
+      document.getElementById('section-admin').classList.toggle('hidden', profile.role !== 'ADMIN');
+      document.getElementById('section-audit').classList.toggle('hidden', profile.role !== 'AUDIT');
+
+      await refreshCurrentRoleData();
+      setupRealtime();
+    }
+
+    function setupRealtime() {
+      if (realtimeChannel) sb.removeChannel(realtimeChannel);
+      realtimeChannel = sb.channel('danakita-realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => refreshCurrentRoleData())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, () => refreshCurrentRoleData())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'audit_logs' }, () => refreshCurrentRoleData())
+        .subscribe((status) => {
+          const ok = status === 'SUBSCRIBED';
+          document.getElementById('rt-text').textContent = ok ? 'Realtime Aktif' : 'Menghubungkan...';
+          document.getElementById('rt-dot').className = `w-2 h-2 rounded-full ${ok ? 'bg-emerald-400 pulse-dot' : 'bg-amber-400'}`;
+        });
+    }
+
+    async function refreshCurrentRoleData() {
+      if (!currentProfile) return;
+      if (currentProfile.role === 'ANGGOTA') await loadAnggotaData();
+      if (currentProfile.role === 'ADMIN') await loadAdminData();
+      if (currentProfile.role === 'AUDIT') await loadAuditData();
+    }
+
+    /* ===== LOGIKA ANGGOTA ===== */
+    async function loadAnggotaData() {
+      const { data: prof } = await sb.from('profiles').select('*').eq('id', currentProfile.id).single();
+      if (prof) currentProfile = prof;
+
+      document.getElementById('anggota-balance').textContent = fmtRp(currentProfile.balance);
+      document.getElementById('anggota-card-name').textContent = currentProfile.full_name;
+
+      const btnDel = document.getElementById('btn-request-delete');
+      const warnDel = document.getElementById('delete-warning');
+      if (currentProfile.status === 'DELETION_REQUESTED') {
+        btnDel.disabled = true; btnDel.textContent = 'Menunggu Approval Admin';
+        warnDel.textContent = 'Pengajuan hapus akun sedang diproses oleh Admin.';
+        warnDel.classList.remove('hidden');
+      } else if (Number(currentProfile.balance) > 0) {
+        btnDel.disabled = true; btnDel.textContent = 'Ajukan Hapus Akun';
+        warnDel.textContent = `Saldo Anda masih ${fmtRp(currentProfile.balance)}. Tarik seluruh saldo hingga Rp 0 terlebih dahulu untuk menghapus akun.`;
+        warnDel.classList.remove('hidden');
+      } else {
+        btnDel.disabled = false; btnDel.textContent = 'Ajukan Hapus Akun';
+        warnDel.classList.add('hidden');
+      }
+
+      const { data: txs } = await sb.from('transactions').select('*').eq('user_id', currentProfile.id).order('created_at', { ascending: false });
+      const rows = txs || [];
+      document.getElementById('anggota-tx-count').textContent = `${rows.length} data`;
+      document.getElementById('anggota-tx-tbody').innerHTML = rows.length ? rows.map(t => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">${fmtDate(t.created_at)}</td>
+          <td class="px-4 py-3 font-bold ${t.type === 'SETORAN' ? 'text-emerald-700' : 'text-orange-600'}">${t.type}</td>
+          <td class="px-4 py-3 font-extrabold">${fmtRp(t.amount)}</td>
+          <td class="px-4 py-3">${statusBadge(t.status)}</td>
+          <td class="px-4 py-3 text-xs text-slate-500">${t.notes || '-'}</td>
+        </tr>`).join('') : `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Belum ada riwayat transaksi.</td></tr>`;
+    }
+
+    async function submitTransaction(e) {
+      e.preventDefault();
+      const type = document.getElementById('tx-type').value;
+      const amount = Number(document.getElementById('tx-amount').value);
+      const notes = document.getElementById('tx-notes').value.trim();
+      if (type === 'PENCAIRAN' && amount > Number(currentProfile.balance)) {
+        return showToast('Saldo tidak mencukupi untuk pencairan ini.', 'error');
+      }
+      const { error } = await sb.from('transactions').insert({ user_id: currentProfile.id, type, amount, status: 'PENDING', notes });
+      if (error) return showToast('Gagal kirim pengajuan: ' + error.message, 'error');
+      showToast('Pengajuan berhasil dikirim! Menunggu approval Admin.');
+      e.target.reset();
+    }
+
+    async function requestAccountDeletion() {
+      if (Number(currentProfile.balance) > 0) return showToast('Saldo wajib Rp 0!', 'error');
+      const reason = prompt('Tuliskan alasan pengajuan penghapusan akun:');
+      if (!reason) return;
+      const { error } = await sb.from('profiles').update({
+        status: 'DELETION_REQUESTED', deletion_reason: reason, deletion_requested_at: new Date().toISOString()
+      }).eq('id', currentProfile.id);
+      if (error) return showToast('Gagal mengajukan: ' + error.message, 'error');
+      showToast('Pengajuan hapus akun terkirim ke Admin.');
+    }
+
+    /* ===== LOGIKA ADMIN ===== */
+    async function loadAdminData() {
+      const [{ data: profs }, { data: txs }] = await Promise.all([
+        sb.from('profiles').select('*').order('created_at', { ascending: false }),
+        sb.from('transactions').select('*').order('created_at', { ascending: false })
+      ]);
+      cacheProfiles = profs || [];
+      cacheTransactions = txs || [];
+
+      const totalBal = cacheProfiles.filter(p => p.role === 'ANGGOTA').reduce((s, p) => s + Number(p.balance || 0), 0);
+      document.getElementById('admin-stat-balance').textContent = fmtRp(totalBal);
+      document.getElementById('admin-stat-pending-users').textContent = cacheProfiles.filter(p => p.status === 'PENDING').length;
+      document.getElementById('admin-stat-pending-tx').textContent = cacheTransactions.filter(t => t.status === 'PENDING').length;
+      document.getElementById('admin-stat-delete-req').textContent = cacheProfiles.filter(p => p.status === 'DELETION_REQUESTED').length;
+      renderAdminTab();
+    }
+
+    function switchAdminTab(tab) {
+      adminActiveTab = tab;
+      ['tx', 'users', 'deletions', 'all'].forEach(t => {
+        document.getElementById('admin-tab-' + t).className = t === tab
+          ? 'px-4 py-2 rounded-xl text-xs font-bold shadow-sm tab-active'
+          : 'px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 shadow-sm';
+      });
+      renderAdminTab();
+    }
+
+    function renderAdminTab() {
+      const area = document.getElementById('admin-content-area');
+      const getName = (id) => cacheProfiles.find(p => p.id === id)?.full_name || id;
+
+      if (adminActiveTab === 'tx') {
+        const list = cacheTransactions.filter(t => t.status === 'PENDING');
+        area.innerHTML = `<table class="w-full text-sm text-left"><thead class="text-xs uppercase text-slate-500 bg-slate-50"><tr><th class="px-4 py-3">Waktu</th><th class="px-4 py-3">Anggota</th><th class="px-4 py-3">Jenis</th><th class="px-4 py-3">Nominal</th><th class="px-4 py-3">Aksi</th></tr></thead><tbody class="divide-y">${
+          list.length ? list.map(t => `<tr><td class="px-4 py-3 text-xs">${fmtDate(t.created_at)}</td><td class="px-4 py-3 font-bold">${getName(t.user_id)}</td><td class="px-4 py-3">${t.type}</td><td class="px-4 py-3 font-extrabold">${fmtRp(t.amount)}</td><td class="px-4 py-3 flex gap-2"><button onclick="processTx('${t.id}','APPROVED')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">Setujui</button><button onclick="processTx('${t.id}','REJECTED')" class="px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-bold">Tolak</button></td></tr>`).join('')
+          : `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Tidak ada transaksi pending.</td></tr>`
+        }</tbody></table>`;
+      } else if (adminActiveTab === 'users') {
+        const list = cacheProfiles.filter(p => p.status === 'PENDING');
+        area.innerHTML = `<table class="w-full text-sm text-left"><thead class="text-xs uppercase text-slate-500 bg-slate-50"><tr><th class="px-4 py-3">Nama</th><th class="px-4 py-3">Email</th><th class="px-4 py-3">HP</th><th class="px-4 py-3">Aksi</th></tr></thead><tbody class="divide-y">${
+          list.length ? list.map(u => `<tr><td class="px-4 py-3 font-bold">${u.full_name}</td><td class="px-4 py-3">${u.email}</td><td class="px-4 py-3">${u.phone || '-'}</td><td class="px-4 py-3 flex gap-2"><button onclick="processUser('${u.id}','ACTIVE')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">Setujui</button><button onclick="processUser('${u.id}','REJECTED')" class="px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-bold">Tolak</button></td></tr>`).join('')
+          : `<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Tidak ada pendaftaran baru.</td></tr>`
+        }</tbody></table>`;
+      } else if (adminActiveTab === 'deletions') {
+        const list = cacheProfiles.filter(p => p.status === 'DELETION_REQUESTED');
+        area.innerHTML = `<table class="w-full text-sm text-left"><thead class="text-xs uppercase text-slate-500 bg-slate-50"><tr><th class="px-4 py-3">Anggota</th><th class="px-4 py-3">Saldo</th><th class="px-4 py-3">Alasan</th><th class="px-4 py-3">Aksi</th></tr></thead><tbody class="divide-y">${
+          list.length ? list.map(u => `<tr><td class="px-4 py-3 font-bold">${u.full_name}</td><td class="px-4 py-3 font-bold">${fmtRp(u.balance)}</td><td class="px-4 py-3 text-xs">${u.deletion_reason || '-'}</td><td class="px-4 py-3 flex gap-2"><button onclick="processUser('${u.id}','DELETED')" class="px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-bold">Setujui Hapus</button><button onclick="processUser('${u.id}','ACTIVE')" class="px-3 py-1.5 rounded-lg bg-slate-600 text-white text-xs font-bold">Tolak</button></td></tr>`).join('')
+          : `<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Tidak ada pengajuan hapus akun.</td></tr>`
+        }</tbody></table>`;
+      } else {
+        const list = cacheProfiles.filter(p => p.role === 'ANGGOTA');
+        area.innerHTML = `<table class="w-full text-sm text-left"><thead class="text-xs uppercase text-slate-500 bg-slate-50"><tr><th class="px-4 py-3">Nama</th><th class="px-4 py-3">Email</th><th class="px-4 py-3">Saldo</th><th class="px-4 py-3">Status</th></tr></thead><tbody class="divide-y">${
+          list.map(u => `<tr><td class="px-4 py-3 font-bold">${u.full_name}</td><td class="px-4 py-3">${u.email}</td><td class="px-4 py-3 font-extrabold text-[#00529C]">${fmtRp(u.balance)}</td><td class="px-4 py-3">${statusBadge(u.status)}</td></tr>`).join('')
+        }</tbody></table>`;
+      }
+    }
+
+    async function processTx(id, status) {
+      const { error } = await sb.from('transactions').update({ status, processed_by: currentProfile.id }).eq('id', id);
+      if (error) return showToast(error.message, 'error');
+      showToast(`Transaksi berhasil di-${status}.`);
+    }
+
+    async function processUser(id, status) {
+      const { error } = await sb.from('profiles').update({ status }).eq('id', id);
+      if (error) return showToast(error.message, 'error');
+      showToast(`Status akun diubah menjadi ${status}.`);
+    }
+
+    /* ===== LOGIKA AUDIT (READ-ONLY) ===== */
+    async function loadAuditData() {
+      const [{ data: profs }, { data: txs }, { data: logs }] = await Promise.all([
+        sb.from('profiles').select('*').order('created_at', { ascending: false }),
+        sb.from('transactions').select('*').order('created_at', { ascending: false }),
+        sb.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(100)
+      ]);
+      cacheProfiles = profs || [];
+      cacheTransactions = txs || [];
+      cacheAuditLogs = logs || [];
+
+      const totalBal = cacheProfiles.filter(p => p.role === 'ANGGOTA').reduce((s, p) => s + Number(p.balance || 0), 0);
+      document.getElementById('audit-stat-balance').textContent = fmtRp(totalBal);
+      document.getElementById('audit-stat-users').textContent = cacheProfiles.filter(p => p.role === 'ANGGOTA').length;
+      document.getElementById('audit-stat-tx').textContent = cacheTransactions.length;
+      document.getElementById('audit-stat-logs').textContent = cacheAuditLogs.length;
+      renderAuditTab();
+    }
+
+    function switchAuditTab(tab) {
+      auditActiveTab = tab;
+      ['logs', 'profiles', 'tx'].forEach(t => {
+        document.getElementById('audit-tab-' + t).className = t === tab
+          ? 'px-4 py-2 rounded-xl text-xs font-bold shadow-sm tab-active'
+          : 'px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 shadow-sm';
+      });
+      renderAuditTab();
+    }
+
+    function renderAuditTab() {
+      const area = document.getElementById('audit-content-area');
+      const getName = (id) => cacheProfiles.find(p => p.id === id)?.full_name || id || 'System';
+
+      if (auditActiveTab === 'logs') {
+        area.innerHTML = `<table class="w-full text-xs text-left"><thead class="uppercase text-slate-500 bg-slate-50"><tr><th class="px-4 py-3">Waktu</th><th class="px-4 py-3">Pelaku</th><th class="px-4 py-3">Aksi</th><th class="px-4 py-3">Tabel</th><th class="px-4 py-3">ID Record</th></tr></thead><tbody class="divide-y">${
+          cacheAuditLogs.length ? cacheAuditLogs.map(l => `<tr><td class="px-4 py-2.5 whitespace-nowrap">${fmtDate(l.created_at)}</td><td class="px-4 py-2.5 font-bold">${getName(l.actor_id)}</td><td class="px-4 py-2.5 font-semibold text-[#00529C]">${l.action}</td><td class="px-4 py-2.5">${l.table_name}</td><td class="px-4 py-2.5 font-mono text-[10px] text-slate-500">${l.record_id || '-'}</td></tr>`).join('')
+          : `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Belum ada log audit.</td></tr>`
+        }</tbody></table>`;
+      } else if (auditActiveTab === 'profiles') {
+        area.innerHTML = `<table class="w-full text-sm text-left"><thead class="text-xs uppercase text-slate-500 bg-slate-50"><tr><th class="px-4 py-3">Nama</th><th class="px-4 py-3">Role</th><th class="px-4 py-3">Saldo</th><th class="px-4 py-3">Status</th></tr></thead><tbody class="divide-y">${
+          cacheProfiles.map(u => `<tr><td class="px-4 py-3 font-bold">${u.full_name}</td><td class="px-4 py-3">${u.role}</td><td class="px-4 py-3 font-extrabold">${fmtRp(u.balance)}</td><td class="px-4 py-3">${statusBadge(u.status)}</td></tr>`).join('')
+        }</tbody></table>`;
+      } else {
+        area.innerHTML = `<table class="w-full text-sm text-left"><thead class="text-xs uppercase text-slate-500 bg-slate-50"><tr><th class="px-4 py-3">Waktu</th><th class="px-4 py-3">Anggota</th><th class="px-4 py-3">Jenis</th><th class="px-4 py-3">Nominal</th><th class="px-4 py-3">Status</th></tr></thead><tbody class="divide-y">${
+          cacheTransactions.map(t => `<tr><td class="px-4 py-3 text-xs">${fmtDate(t.created_at)}</td><td class="px-4 py-3 font-bold">${getName(t.user_id)}</td><td class="px-4 py-3">${t.type}</td><td class="px-4 py-3 font-extrabold">${fmtRp(t.amount)}</td><td class="px-4 py-3">${statusBadge(t.status)}</td></tr>`).join('')
+        }</tbody></table>`;
+      }
+    }
+
+    initSession();
+  </script>
+</body>
+</html>
