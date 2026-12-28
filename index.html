@@ -2,8 +2,20 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DANAKITA — Simpanan Aman & Transparan</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DANAKITA — Simpanan Aman &amp; Transparan</title>
+
+  <!-- PWA & Mobile App Meta -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#003B73" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="DANAKITA" />
+  <link rel="apple-touch-icon" href="192_.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="192_.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="512_.png" />
+
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -289,8 +301,11 @@
         </form>
       </div>
 
-      <!-- BADGE KEAMANAN -->
-      <div class="flex justify-center pt-1">
+      <!-- BADGE KEAMANAN & TOMBOL INSTALL PWA -->
+      <div class="flex flex-col items-center gap-2.5 pt-1">
+        <button id="btn-install-pwa-auth" onclick="installPWA()" class="hidden px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-bold backdrop-blur-sm transition flex items-center gap-2">
+          <i class="fa-solid fa-download text-dkorange-400"></i> Install Aplikasi DANAKITA
+        </button>
         <div class="inline-flex items-center gap-2 text-xs font-semibold bg-white/10 text-blue-100 px-3.5 py-1.5 rounded-full backdrop-blur-sm">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
           <span>Terhubung Aman &bull; Realtime Security</span>
@@ -344,6 +359,9 @@
       </div>
 
       <div class="p-4 border-t border-white/10 space-y-2">
+        <button id="btn-install-pwa-sidebar" onclick="installPWA()" class="hidden w-full px-3.5 py-2.5 rounded-xl bg-dkorange-500/20 hover:bg-dkorange-500/35 border border-dkorange-400/30 text-dkorange-200 hover:text-white text-xs font-bold transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-download"></i> Install Aplikasi
+        </button>
         <div class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 text-blue-50 text-xs font-semibold flex items-center justify-between">
           <span class="flex items-center gap-2">
             <span id="rt-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -408,7 +426,40 @@
     let pendingRegProfile = null;
     let notifItems = [];
     let unreadNotifs = 0;
+    let deferredInstallPrompt = null;
     let cacheProfiles = [], cacheTransactions = [], cacheAuditLogs = [];
+
+    // === LOGIKA INSTALL PWA (ANDROID & DESKTOP) ===
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById('btn-install-pwa-auth')?.classList.remove('hidden');
+      document.getElementById('btn-install-pwa-sidebar')?.classList.remove('hidden');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      document.getElementById('btn-install-pwa-auth')?.classList.add('hidden');
+      document.getElementById('btn-install-pwa-sidebar')?.classList.add('hidden');
+      showToast('Aplikasi DANAKITA berhasil di-install!', 'success');
+    });
+
+    async function installPWA() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') {
+        deferredInstallPrompt = null;
+        document.getElementById('btn-install-pwa-auth')?.classList.add('hidden');
+        document.getElementById('btn-install-pwa-sidebar')?.classList.add('hidden');
+      }
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW gagal:', err));
+      });
+    }
 
     const formatRupiah = (n) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(Number(n || 0));
     const formatDate = (iso) => iso ? new Date(iso).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
@@ -522,14 +573,14 @@
       btn.disabled = true; btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Memproses...`;
       const email = document.getElementById('login-email').value.trim();
       const password = document.getElementById('login-password').value;
-      const { error } = await sb.auth.signInWithPassword({ email, password });
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
       btn.disabled = false; btn.innerHTML = `<i class="fa-solid fa-right-to-bracket"></i> Masuk Sekarang`;
       if (error) {
         clearLoginForm();
         return showToast('Login gagal: ' + error.message, 'error');
       }
       clearLoginForm();
-      await initSession();
+      await initSession(data.user.id);
     });
 
     document.getElementById('register-form').addEventListener('submit', async e => {
@@ -655,14 +706,15 @@
       bd.classList.toggle('hidden', !closed);
     }
 
-    async function initSession() {
+    async function initSession(knownUserId = null) {
       if (isRecoveryMode) return;
-      const { data: { session } } = await sb.auth.getSession();
-      if (!session) {
-        clearLoginForm();
-        return;
+      let userId = knownUserId;
+      if (!userId) {
+        const { data: { session } } = await sb.auth.getSession();
+        if (!session) { clearLoginForm(); return; }
+        userId = session.user.id;
       }
-      const { data: profile, error } = await sb.from('profiles').select('*').eq('id', session.user.id).single();
+      const { data: profile, error } = await sb.from('profiles').select('*').eq('id', userId).single();
       if (error || !profile) {
         showToast('Gagal memuat profil: ' + (error?.message || 'Profil belum terdaftar.'), 'error');
         await sb.auth.signOut(); clearLoginForm(); return;
@@ -679,7 +731,9 @@
       document.getElementById('auth-view').classList.add('hidden');
       document.getElementById('app-view').classList.remove('hidden');
       document.getElementById('app-view').classList.add('flex');
-      await refreshAllData(false);
+      renderSidebar();
+      renderContent();
+      refreshAllData(false);
       setupRealtime();
       showToast(`Selamat datang, ${profile.full_name}!`, 'success');
     }
