@@ -180,13 +180,14 @@
             </div>
           </div>
           <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Kata Sandi</label>
-              <button type="button" onclick="switchAuthTab('forgot')" class="text-xs font-bold text-dkorange-600 hover:underline">Lupa kata sandi?</button>
-            </div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Kata Sandi</label>
             <div class="relative">
               <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
               <input type="password" id="login-password" required autocomplete="new-password" placeholder="••••••••" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 focus:border-dkblue-600 text-sm outline-none bg-white" />
+            </div>
+            <!-- Posisi Lupa Kata Sandi di bawah kolom kata sandi -->
+            <div class="flex justify-end mt-1.5">
+              <button type="button" onclick="switchAuthTab('forgot')" class="text-xs font-bold text-dkorange-600 hover:underline">Lupa kata sandi?</button>
             </div>
           </div>
           <button type="submit" id="btn-login-submit" class="w-full py-3 btn-3d-orange text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2">
@@ -201,7 +202,7 @@
           <h2 class="text-xl font-extrabold text-dkblue-900">Pendaftaran Anggota Baru</h2>
           <p class="text-xs text-slate-500 mt-1">Akun baru otomatis berstatus <span class="font-bold text-amber-600">PENDING</span> hingga disetujui <strong>ADMIN</strong>.</p>
         </div>
-        <form id="register-form" autocomplete="off" class="space-y-4">
+        <form id="register-form" autocomplete="off" class="space-y-3.5">
           <div>
             <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nama Lengkap</label>
             <input type="text" id="reg-name" required placeholder="Contoh: Dewi Lestari" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm outline-none bg-white" />
@@ -218,9 +219,32 @@
             <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Kata Sandi</label>
             <input type="password" id="reg-password" required minlength="6" placeholder="Minimal 6 karakter" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm outline-none bg-white" />
           </div>
-          <button type="submit" id="btn-reg-submit" class="w-full py-3 btn-3d-orange text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Ulangi Kata Sandi</label>
+            <input type="password" id="reg-password-confirm" required minlength="6" placeholder="Ketik ulang kata sandi" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm outline-none bg-white" />
+          </div>
+          <button type="submit" id="btn-reg-submit" class="w-full py-3 btn-3d-orange text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2 mt-2">
             <i class="fa-solid fa-user-plus"></i> Ajukan Pendaftaran
           </button>
+        </form>
+      </div>
+
+      <!-- OTP VERIFICATION CARD -->
+      <div id="otp-card" class="hidden glass-panel rounded-3xl border border-white p-6 sm:p-8 space-y-5 shadow-2xl">
+        <div>
+          <h2 class="text-xl font-extrabold text-dkblue-900">Verifikasi Kode OTP</h2>
+          <p class="text-xs text-slate-500 mt-1">Masukkan 6 digit kode OTP yang telah dikirim ke email <strong id="otp-email-display" class="text-dkblue-800"></strong>.</p>
+        </div>
+        <form id="otp-form" autocomplete="off" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Kode OTP (6 Digit)</label>
+            <input type="text" id="otp-code" required maxlength="6" pattern="[0-9]{6}" inputmode="numeric" placeholder="123456" class="w-full px-4 py-3 text-center text-2xl font-black tracking-[0.4em] rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 outline-none bg-white" />
+          </div>
+          <button type="submit" id="btn-otp-submit" class="w-full py-3 btn-3d-orange text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2">
+            <i class="fa-solid fa-shield-check"></i> Verifikasi &amp; Selesai
+          </button>
+          <button type="button" onclick="resendOtp()" class="w-full py-2 text-xs font-bold text-dkblue-700 hover:underline">Kirim ulang kode OTP</button>
+          <button type="button" onclick="switchAuthTab('login')" class="w-full py-1 text-xs font-bold text-slate-500 hover:text-dkblue-700 transition">&larr; Kembali ke Masuk Akun</button>
         </form>
       </div>
 
@@ -364,6 +388,8 @@
     let pendingConfirmAction = null;
     let realtimeChannel = null;
     let isRecoveryMode = false;
+    let pendingOtpEmail = '';
+    let pendingRegProfile = null;
     let cacheProfiles = [], cacheTransactions = [], cacheAuditLogs = [];
 
     const formatRupiah = (n) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(Number(n || 0));
@@ -427,6 +453,7 @@
       document.getElementById('tab-register-btn').className = tab === 'register' ? 'py-2.5 text-sm font-bold rounded-xl transition btn-3d-blue text-white' : 'py-2.5 text-sm font-bold rounded-xl transition text-slate-600 hover:text-dkblue-700';
       document.getElementById('login-card').classList.toggle('hidden', tab !== 'login');
       document.getElementById('register-card').classList.toggle('hidden', tab !== 'register');
+      document.getElementById('otp-card').classList.toggle('hidden', tab !== 'otp');
       document.getElementById('forgot-card').classList.toggle('hidden', tab !== 'forgot');
       document.getElementById('reset-card').classList.toggle('hidden', tab !== 'reset');
       if (tab === 'login') clearLoginForm();
@@ -461,22 +488,76 @@
 
     document.getElementById('register-form').addEventListener('submit', async e => {
       e.preventDefault();
-      const btn = document.getElementById('btn-reg-submit');
-      btn.disabled = true; btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Mendaftarkan...`;
       const full_name = document.getElementById('reg-name').value.trim();
       const phone = document.getElementById('reg-phone').value.trim();
       const email = document.getElementById('reg-email').value.trim();
       const password = document.getElementById('reg-password').value;
+      const passwordConfirm = document.getElementById('reg-password-confirm').value;
+
+      if (password !== passwordConfirm) {
+        return showToast('Verifikasi ulang kata sandi tidak cocok!', 'error');
+      }
+
+      const btn = document.getElementById('btn-reg-submit');
+      btn.disabled = true; btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Memproses...`;
       const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name, phone } } });
       btn.disabled = false; btn.innerHTML = `<i class="fa-solid fa-user-plus"></i> Ajukan Pendaftaran`;
       if (error) return showToast('Gagal daftar: ' + error.message, 'error');
-      if (data.user) {
+
+      pendingOtpEmail = email;
+      pendingRegProfile = { id: data.user?.id, full_name, email, phone };
+      document.getElementById('otp-email-display').textContent = email;
+
+      // Jika Confirm Email di Supabase sedang OFF, sesi langsung dibuat -> simpan profil PENDING & logout
+      if (data.session && data.user) {
         await sb.from('profiles').insert({ id: data.user.id, full_name, email, phone, role: 'ANGGOTA', status: 'PENDING', balance: 0 });
         await sb.auth.signOut();
+        showToast('Pendaftaran berhasil! Tunggu persetujuan ADMIN.', 'success');
+        e.target.reset();
+        switchAuthTab('login');
+        return;
       }
-      showToast('Pendaftaran berhasil! Tunggu persetujuan ADMIN.', 'success');
-      e.target.reset(); switchAuthTab('login');
+
+      // Jika Confirm Email ON -> arahkan ke layar input OTP 6 digit
+      e.target.reset();
+      switchAuthTab('otp');
+      showToast('Kode OTP dikirim ke email Anda. Cek kotak masuk / spam.', 'info');
     });
+
+    document.getElementById('otp-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const token = document.getElementById('otp-code').value.trim();
+      const btn = document.getElementById('btn-otp-submit');
+      btn.disabled = true; btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Memverifikasi...`;
+      const { data, error } = await sb.auth.verifyOtp({ email: pendingOtpEmail, token, type: 'signup' });
+      btn.disabled = false; btn.innerHTML = `<i class="fa-solid fa-shield-check"></i> Verifikasi &amp; Selesai`;
+      if (error) return showToast('Kode OTP salah atau kedaluwarsa: ' + error.message, 'error');
+
+      if (data.user && pendingRegProfile) {
+        await sb.from('profiles').insert({
+          id: data.user.id,
+          full_name: pendingRegProfile.full_name,
+          email: pendingRegProfile.email,
+          phone: pendingRegProfile.phone,
+          role: 'ANGGOTA',
+          status: 'PENDING',
+          balance: 0
+        });
+      }
+      await sb.auth.signOut();
+      pendingOtpEmail = '';
+      pendingRegProfile = null;
+      e.target.reset();
+      switchAuthTab('login');
+      showToast('OTP terverifikasi! Akun Anda menunggu persetujuan ADMIN.', 'success');
+    });
+
+    async function resendOtp() {
+      if (!pendingOtpEmail) return;
+      const { error } = await sb.auth.resend({ type: 'signup', email: pendingOtpEmail });
+      if (error) return showToast('Gagal kirim ulang OTP: ' + error.message, 'error');
+      showToast('Kode OTP baru telah dikirim ke email Anda.', 'success');
+    }
 
     document.getElementById('forgot-form').addEventListener('submit', async e => {
       e.preventDefault();
