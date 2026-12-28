@@ -1,11 +1,11 @@
 {
-  "name": "Management kunci",
-  "short_name": "BG Kunci",
-  "description": "Management Kunci BG Bekasi",
+  "name": "DANAKITA — Simpanan Aman & Transparan",
+  "short_name": "DANAKITA",
+  "description": "Aplikasi Simpanan Digital Aman & Transparan",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0F172A",
-  "theme_color": "#334155",
+  "background_color": "#00274d",
+  "theme_color": "#003B73",
   "icons": [
     {
       "src": "./192_.png",
