@@ -158,7 +158,6 @@
     <div class="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-blue-400/15 blur-3xl pointer-events-none"></div>
 
     <div class="relative z-10 w-full max-w-md space-y-6">
-      <!-- LOGO & JUDUL DANAKITA -->
       <div class="flex flex-col items-center text-center text-white">
         <div class="w-14 h-14 rounded-2xl btn-3d-orange flex items-center justify-center text-white text-3xl font-black mb-3 shadow-lg">
           <i class="fa-solid fa-vault"></i>
@@ -171,13 +170,11 @@
         </p>
       </div>
 
-      <!-- TAB SWITCHER -->
       <div id="auth-tabs-bar" class="bg-white/95 p-1.5 rounded-2xl border border-white/40 grid grid-cols-2 gap-1 shadow-lg">
         <button id="tab-login-btn" onclick="switchAuthTab('login')" class="py-2.5 text-sm font-bold rounded-xl transition btn-3d-blue text-white">Masuk Akun</button>
         <button id="tab-register-btn" onclick="switchAuthTab('register')" class="py-2.5 text-sm font-bold rounded-xl transition text-slate-600 hover:text-dkblue-700">Daftar Anggota</button>
       </div>
 
-      <!-- LOGIN CARD -->
       <div id="login-card" class="glass-panel rounded-3xl border border-white p-6 sm:p-8 space-y-5 shadow-2xl">
         <div>
           <h2 class="text-xl font-extrabold text-dkblue-900">Masuk ke DANAKITA</h2>
@@ -207,7 +204,6 @@
         </form>
       </div>
 
-      <!-- REGISTER CARD -->
       <div id="register-card" class="hidden glass-panel rounded-3xl border border-white p-6 sm:p-8 space-y-5 shadow-2xl">
         <div>
           <h2 class="text-xl font-extrabold text-dkblue-900">Pendaftaran Anggota Baru</h2>
@@ -240,7 +236,6 @@
         </form>
       </div>
 
-      <!-- OTP VERIFICATION CARD -->
       <div id="otp-card" class="hidden glass-panel rounded-3xl border border-white p-6 sm:p-8 space-y-5 shadow-2xl">
         <div>
           <h2 class="text-xl font-extrabold text-dkblue-900">Verifikasi Kode OTP</h2>
@@ -259,7 +254,6 @@
         </form>
       </div>
 
-      <!-- FORGOT PASSWORD CARD -->
       <div id="forgot-card" class="hidden glass-panel rounded-3xl border border-white p-6 sm:p-8 space-y-5 shadow-2xl">
         <div>
           <h2 class="text-xl font-extrabold text-dkblue-900">Lupa Kata Sandi</h2>
@@ -280,7 +274,6 @@
         </form>
       </div>
 
-      <!-- RESET PASSWORD CARD -->
       <div id="reset-card" class="hidden glass-panel rounded-3xl border border-white p-6 sm:p-8 space-y-5 shadow-2xl">
         <div>
           <h2 class="text-xl font-extrabold text-dkblue-900">Reset Kata Sandi Baru</h2>
@@ -301,7 +294,6 @@
         </form>
       </div>
 
-      <!-- BADGE KEAMANAN & TOMBOL INSTALL PWA -->
       <div class="flex flex-col items-center gap-2.5 pt-1">
         <button id="btn-install-pwa-auth" onclick="installPWA()" class="hidden px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-bold backdrop-blur-sm transition flex items-center gap-2">
           <i class="fa-solid fa-download text-dkorange-400"></i> Install Aplikasi DANAKITA
@@ -391,7 +383,6 @@
               <i class="fa-solid fa-arrows-rotate"></i> Refresh Data
             </button>
 
-            <!-- PANEL RIWAYAT NOTIFIKASI -->
             <div id="notif-panel" class="hidden absolute right-0 top-12 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 overflow-hidden text-slate-800">
               <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50">
                 <span class="text-xs font-extrabold text-dkblue-900 uppercase tracking-wider">Notifikasi Terbaru</span>
@@ -428,8 +419,8 @@
     let unreadNotifs = 0;
     let deferredInstallPrompt = null;
     let cacheProfiles = [], cacheTransactions = [], cacheAuditLogs = [];
+    let cacheDeductionProposals = [], cacheDeductionApprovals = [];
 
-    // === LOGIKA INSTALL PWA (ANDROID & DESKTOP) ===
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
@@ -738,7 +729,6 @@
       showToast(`Selamat datang, ${profile.full_name}!`, 'success');
     }
 
-    // === EXPORT MUTASI TRANSAKSI KE XLS RAPI ===
     function exportMutationsXLS(isMemberOnly = false) {
       const list = getFilteredMutations(isMemberOnly);
       if (list.length === 0) {
@@ -810,7 +800,6 @@
       showToast('Berkas Excel (.xls) berhasil diunduh!', 'success');
     }
 
-    // === CETAK BERKAS FORMAT KERTAS A4 / PDF ===
     function printMutationsA4(isMemberOnly = false) {
       const list = getFilteredMutations(isMemberOnly);
       if (list.length === 0) {
@@ -865,9 +854,6 @@
             .footer { margin-top: 28px; display: flex; justify-content: space-between; font-size: 10px; color: #64748b; }
             .ttd { text-align: center; width: 180px; }
             .ttd-space { height: 55px; }
-            @media print {
-              .no-print { display: none; }
-            }
           </style>
         </head>
         <body>
@@ -926,7 +912,6 @@
       win.document.close();
     }
 
-    // === SISTEM NOTIFIKASI REALTIME ===
     function playNotifSound() {
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1026,6 +1011,13 @@
           }
           refreshAllData(false);
         })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'deduction_proposals' }, (payload) => {
+          if (currentUser?.role === 'ANGGOTA' && payload.eventType === 'INSERT') {
+            pushNotif('Usulan PTS Baru', `${payload.new.title} (${formatRupiah(payload.new.amount)}) menunggu persetujuan Anda.`, 'info');
+          }
+          refreshAllData(false);
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'deduction_approvals' }, () => refreshAllData(false))
         .on('postgres_changes', { event: '*', schema: 'public', table: 'audit_logs' }, () => refreshAllData(false))
         .subscribe((status) => {
           const ok = status === 'SUBSCRIBED';
@@ -1037,27 +1029,36 @@
     async function refreshAllData(notify = false) {
       if (!currentUser) return;
       if (currentUser.role === 'ANGGOTA') {
-        const [{ data: me }, { data: txs }] = await Promise.all([
+        const [{ data: me }, { data: txs }, { data: props }, { data: apps }] = await Promise.all([
           sb.from('profiles').select('*').eq('id', currentUser.id).single(),
-          sb.from('transactions').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false })
+          sb.from('transactions').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false }),
+          sb.from('deduction_proposals').select('*').order('created_at', { ascending: false }),
+          sb.from('deduction_approvals').select('*').eq('user_id', currentUser.id)
         ]);
         if (me) currentUser = me;
         cacheProfiles = me ? [me] : []; cacheTransactions = txs || [];
+        cacheDeductionProposals = props || []; cacheDeductionApprovals = apps || [];
       } else if (currentUser.role === 'ADMIN') {
-        const [{ data: profs }, { data: txs }] = await Promise.all([
+        const [{ data: profs }, { data: txs }, { data: props }, { data: apps }] = await Promise.all([
           sb.from('profiles').select('*').order('created_at', { ascending: false }),
-          sb.from('transactions').select('*').order('created_at', { ascending: false })
+          sb.from('transactions').select('*').order('created_at', { ascending: false }),
+          sb.from('deduction_proposals').select('*').order('created_at', { ascending: false }),
+          sb.from('deduction_approvals').select('*')
         ]);
         cacheProfiles = profs || []; cacheTransactions = txs || [];
+        cacheDeductionProposals = props || []; cacheDeductionApprovals = apps || [];
         const me = cacheProfiles.find(p => p.id === currentUser.id);
         if (me) currentUser = me;
       } else {
-        const [{ data: profs }, { data: txs }, { data: logs }] = await Promise.all([
+        const [{ data: profs }, { data: txs }, { data: logs }, { data: props }, { data: apps }] = await Promise.all([
           sb.from('profiles').select('*').order('created_at', { ascending: false }),
           sb.from('transactions').select('*').order('created_at', { ascending: false }),
-          sb.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(150)
+          sb.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(150),
+          sb.from('deduction_proposals').select('*').order('created_at', { ascending: false }),
+          sb.from('deduction_approvals').select('*')
         ]);
         cacheProfiles = profs || []; cacheTransactions = txs || []; cacheAuditLogs = logs || [];
+        cacheDeductionProposals = props || []; cacheDeductionApprovals = apps || [];
         const me = cacheProfiles.find(p => p.id === currentUser.id);
         if (me) currentUser = me;
       }
@@ -1090,6 +1091,8 @@
       const pendingDel = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'DELETION_REQUESTED').length;
       const pendingSetor = cacheTransactions.filter(t => t.type === 'SETORAN' && t.status === 'PENDING').length;
       const pendingCair = cacheTransactions.filter(t => t.type === 'PENCAIRAN' && t.status === 'PENDING').length;
+      const pendingPtsAdmin = cacheDeductionProposals.filter(p => p.status === 'PENDING').length;
+      const pendingPtsMember = cacheDeductionApprovals.filter(a => a.user_id === currentUser.id && !a.approved).length;
 
       let nav = [];
       if (currentUser.role === 'ANGGOTA') {
@@ -1097,6 +1100,7 @@
           { id: 'dashboard', label: 'Kartu Saldo & Ringkasan', icon: 'fa-wallet' },
           { id: 'deposit', label: 'Setor Tabungan', icon: 'fa-circle-arrow-down' },
           { id: 'withdraw', label: 'Ajukan Pencairan', icon: 'fa-circle-arrow-up' },
+          { id: 'pts_consent', label: 'Patungan Sosial (PTS)', icon: 'fa-hand-holding-heart', badge: pendingPtsMember },
           { id: 'mutations', label: 'Mutasi Saya', icon: 'fa-list-check' },
           { id: 'delete_account', label: 'Ajukan Hapus Akun', icon: 'fa-user-xmark' }
         ];
@@ -1106,6 +1110,7 @@
           { id: 'approve_users', label: 'Approval Anggota', icon: 'fa-user-check', badge: pendingUsers },
           { id: 'approve_deposits', label: 'Approval Setoran', icon: 'fa-hand-holding-dollar', badge: pendingSetor },
           { id: 'approve_withdrawals', label: 'Proses Pencairan', icon: 'fa-money-bill-transfer', badge: pendingCair },
+          { id: 'pts_manage', label: 'Patungan Sosial (PTS)', icon: 'fa-hand-holding-heart', badge: pendingPtsAdmin },
           { id: 'approve_deletions', label: 'Approval Hapus Akun', icon: 'fa-user-slash', badge: pendingDel },
           { id: 'all_mutations', label: 'Semua Mutasi', icon: 'fa-receipt' }
         ];
@@ -1139,6 +1144,7 @@
         if (currentTab === 'dashboard') { title.textContent = 'Ringkasan Anggota'; sub.textContent = `Selamat datang kembali, ${currentUser.full_name}.`; c.innerHTML = viewAnggotaDashboard(); }
         else if (currentTab === 'deposit') { title.textContent = 'Setor Tabungan Baru'; sub.textContent = 'Setoran akan berstatus PENDING hingga disetujui ADMIN.'; c.innerHTML = viewAnggotaDeposit(); }
         else if (currentTab === 'withdraw') { title.textContent = 'Pengajuan Pencairan Dana'; sub.textContent = 'Ajukan penarikan dana ke rekening tujuan Anda.'; c.innerHTML = viewAnggotaWithdraw(); }
+        else if (currentTab === 'pts_consent') { title.textContent = 'Musyawarah Patungan Sosial (PTS)'; sub.textContent = 'Berikan persetujuan bersama untuk kegiatan sosial anggota.'; c.innerHTML = viewAnggotaPtsConsent(); }
         else if (currentTab === 'mutations') { title.textContent = 'Monitoring Mutasi Saya'; sub.textContent = 'Riwayat lengkap setoran dan pencairan milik Anda.'; c.innerHTML = viewAnggotaMutations(); }
         else if (currentTab === 'delete_account') { title.textContent = 'Ajukan Hapus Akun'; sub.textContent = 'Penghapusan akun hanya diizinkan jika saldo tepat Rp 0.'; c.innerHTML = viewAnggotaDeleteAccount(); }
       } else if (currentUser.role === 'ADMIN') {
@@ -1146,6 +1152,7 @@
         else if (currentTab === 'approve_users') { title.textContent = 'Approval Pendaftaran Anggota'; sub.textContent = 'Setujui atau tolak calon anggota baru.'; c.innerHTML = viewAdminApproveUsers(); }
         else if (currentTab === 'approve_deposits') { title.textContent = 'Approval Setoran Dana'; sub.textContent = 'Verifikasi setoran anggota.'; c.innerHTML = viewAdminApproveTransactions('SETORAN'); }
         else if (currentTab === 'approve_withdrawals') { title.textContent = 'Approval & Proses Pencairan'; sub.textContent = 'Verifikasi saldo anggota sebelum menyetujui pencairan.'; c.innerHTML = viewAdminApproveTransactions('PENCAIRAN'); }
+        else if (currentTab === 'pts_manage') { title.textContent = 'Patungan Sosial (PTS)'; sub.textContent = 'Buat usulan dan pantau persetujuan seluruh anggota sebelum PTS dieksekusi.'; c.innerHTML = viewAdminPtsManage(); }
         else if (currentTab === 'approve_deletions') { title.textContent = 'Approval Hapus Akun Anggota'; sub.textContent = 'Hanya anggota dengan saldo tepat Rp 0 yang dapat dihapus.'; c.innerHTML = viewAdminApproveDeletions(); }
         else if (currentTab === 'all_mutations') { title.textContent = 'Monitoring Semua Mutasi'; sub.textContent = 'Seluruh catatan transaksi anggota.'; c.innerHTML = viewAllMutationsTable(); }
       } else {
@@ -1240,7 +1247,7 @@
     function viewAnggotaDashboard() {
       const totalIn = cacheTransactions.filter(t => t.type === 'SETORAN' && t.status === 'APPROVED').reduce((s, t) => s + Number(t.amount), 0);
       const totalOut = cacheTransactions.filter(t => t.type === 'PENCAIRAN' && t.status === 'APPROVED').reduce((s, t) => s + Number(t.amount), 0);
-      return `<div class="grid grid-cols-1 lg:grid-cols-3 gap-6"><div class="lg:col-span-2 card-3d-blue rounded-3xl p-6 sm:p-7 text-white relative overflow-hidden flex flex-col justify-between min-h-[210px]"><div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-white/10"></div><div class="absolute right-8 -bottom-16 w-40 h-40 rounded-full bg-dkorange-500/25 blur-xl"></div><div class="relative z-10 flex items-center justify-between"><div><p class="text-xs font-bold text-blue-100/90 uppercase tracking-widest">Saldo Tabungan Aktif</p><p class="text-3xl sm:text-4xl font-black tracking-tight mt-2">${formatRupiah(currentUser.balance)}</p></div><div class="w-12 h-12 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center text-2xl text-dkorange-400"><i class="fa-solid fa-sim-card"></i></div></div><div class="relative z-10 flex flex-wrap items-end justify-between gap-4 mt-8 pt-4 border-t border-white/15"><div><p class="text-[10px] text-blue-200 uppercase tracking-widest">Email Akun</p><p class="text-sm font-bold mt-0.5">${currentUser.email}</p></div><div class="text-right">${statusBadge(currentUser.status)}</div></div></div><div class="flex flex-col gap-4"><div class="glass-panel rounded-3xl p-5 border border-white flex-1 flex flex-col justify-center"><div class="flex items-center justify-between mb-1"><span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Setoran</span><span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-arrow-down"></i></span></div><p class="text-2xl font-black text-emerald-600">${formatRupiah(totalIn)}</p></div><div class="glass-panel rounded-3xl p-5 border border-white flex-1 flex flex-col justify-center"><div class="flex items-center justify-between mb-1"><span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Pencairan</span><span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-arrow-up"></i></span></div><p class="text-2xl font-black text-rose-600">${formatRupiah(totalOut)}</p></div></div></div><div class="grid grid-cols-1 sm:grid-cols-3 gap-4"><button onclick="setTab('deposit')" class="btn-3d-orange text-white rounded-2xl p-4 font-bold text-sm flex items-center justify-center gap-2.5"><i class="fa-solid fa-circle-arrow-down text-lg"></i> Setor Tabungan</button><button onclick="setTab('withdraw')" class="btn-3d-blue text-white rounded-2xl p-4 font-bold text-sm flex items-center justify-center gap-2.5"><i class="fa-solid fa-circle-arrow-up text-lg"></i> Ajukan Pencairan</button><button onclick="setTab('delete_account')" class="bg-white border border-slate-200 hover:border-rose-300 text-rose-600 rounded-2xl p-4 font-bold text-sm shadow-sm flex items-center justify-center gap-2.5 transition"><i class="fa-solid fa-user-xmark text-lg"></i> Ajukan Hapus Akun</button></div><div class="glass-panel rounded-3xl border border-white p-6"><div class="flex items-center justify-between mb-4"><h3 class="font-extrabold text-dkblue-900">5 Mutasi Terakhir</h3><button onclick="setTab('mutations')" class="text-xs font-bold text-dkorange-600 hover:underline">Lihat Semua &rarr;</button></div>${cacheTransactions.length === 0 ? `<p class="text-center text-sm text-slate-400 py-6">Belum ada transaksi.</p>` : `<div class="divide-y divide-slate-100">${cacheTransactions.slice(0, 5).map(t => `<div class="py-3 flex items-center justify-between gap-3"><div class="flex items-center gap-3 min-w-0"><div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${t.type === 'SETORAN' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}"><i class="fa-solid ${t.type === 'SETORAN' ? 'fa-arrow-down' : 'fa-arrow-up'} text-xs"></i></div><div class="min-w-0"><p class="text-sm font-bold text-slate-800 truncate">${t.type} — ${t.notes || '-'}</p><p class="text-[11px] text-slate-400">${formatDate(t.created_at)}</p></div></div><div class="text-right shrink-0"><p class="text-sm font-extrabold ${t.type === 'SETORAN' ? 'text-emerald-600' : 'text-rose-600'}">${t.type === 'SETORAN' ? '+' : '-'}${formatRupiah(t.amount)}</p><div class="mt-0.5">${statusBadge(t.status)}</div></div></div>`).join('')}</div>`}</div>`;
+      return `<div class="grid grid-cols-1 lg:grid-cols-3 gap-6"><div class="lg:col-span-2 card-3d-blue rounded-3xl p-6 sm:p-7 text-white relative overflow-hidden flex flex-col justify-between min-h-[210px]"><div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-white/10"></div><div class="absolute right-8 -bottom-16 w-40 h-40 rounded-full bg-dkorange-500/25 blur-xl"></div><div class="relative z-10 flex items-center justify-between"><div><p class="text-xs font-bold text-blue-100/90 uppercase tracking-widest">Saldo Tabungan Aktif</p><p class="text-3xl sm:text-4xl font-black tracking-tight mt-2">${formatRupiah(currentUser.balance)}</p></div><div class="w-12 h-12 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center text-2xl text-dkorange-400"><i class="fa-solid fa-sim-card"></i></div></div><div class="relative z-10 flex flex-wrap items-end justify-between gap-4 mt-8 pt-4 border-t border-white/15"><div><p class="text-[10px] text-blue-200 uppercase tracking-widest">Email Akun</p><p class="text-sm font-bold mt-0.5">${currentUser.email}</p></div><div class="text-right">${statusBadge(currentUser.status)}</div></div></div><div class="flex flex-col gap-4"><div class="glass-panel rounded-3xl p-5 border border-white flex-1 flex flex-col justify-center"><div class="flex items-center justify-between mb-1"><span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Setoran</span><span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-arrow-down"></i></span></div><p class="text-2xl font-black text-emerald-600">${formatRupiah(totalIn)}</p></div><div class="glass-panel rounded-3xl p-5 border border-white flex-1 flex flex-col justify-center"><div class="flex items-center justify-between mb-1"><span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Pencairan</span><span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-arrow-up"></i></span></div><p class="text-2xl font-black text-rose-600">${formatRupiah(totalOut)}</p></div></div></div><div class="grid grid-cols-1 sm:grid-cols-3 gap-4"><button onclick="setTab('deposit')" class="btn-3d-orange text-white rounded-2xl p-4 font-bold text-sm flex items-center justify-center gap-2.5"><i class="fa-solid fa-circle-arrow-down text-lg"></i> Setor Tabungan</button><button onclick="setTab('withdraw')" class="btn-3d-blue text-white rounded-2xl p-4 font-bold text-sm flex items-center justify-center gap-2.5"><i class="fa-solid fa-circle-arrow-up text-lg"></i> Ajukan Pencairan</button><button onclick="setTab('pts_consent')" class="bg-white border border-slate-200 hover:border-dkorange-400 text-dkblue-900 rounded-2xl p-4 font-bold text-sm shadow-sm flex items-center justify-center gap-2.5 transition"><i class="fa-solid fa-hand-holding-heart text-lg text-dkorange-500"></i> Patungan Sosial (PTS)</button></div><div class="glass-panel rounded-3xl border border-white p-6"><div class="flex items-center justify-between mb-4"><h3 class="font-extrabold text-dkblue-900">5 Mutasi Terakhir</h3><button onclick="setTab('mutations')" class="text-xs font-bold text-dkorange-600 hover:underline">Lihat Semua &rarr;</button></div>${cacheTransactions.length === 0 ? `<p class="text-center text-sm text-slate-400 py-6">Belum ada transaksi.</p>` : `<div class="divide-y divide-slate-100">${cacheTransactions.slice(0, 5).map(t => `<div class="py-3 flex items-center justify-between gap-3"><div class="flex items-center gap-3 min-w-0"><div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${t.type === 'SETORAN' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}"><i class="fa-solid ${t.type === 'SETORAN' ? 'fa-arrow-down' : 'fa-arrow-up'} text-xs"></i></div><div class="min-w-0"><p class="text-sm font-bold text-slate-800 truncate">${t.type} — ${t.notes || '-'}</p><p class="text-[11px] text-slate-400">${formatDate(t.created_at)}</p></div></div><div class="text-right shrink-0"><p class="text-sm font-extrabold ${t.type === 'SETORAN' ? 'text-emerald-600' : 'text-rose-600'}">${t.type === 'SETORAN' ? '+' : '-'}${formatRupiah(t.amount)}</p><div class="mt-0.5">${statusBadge(t.status)}</div></div></div>`).join('')}</div>`}</div>`;
     }
 
     function viewAnggotaDeposit() {
@@ -1326,6 +1333,134 @@
     function viewAdminApproveDeletions() {
       const reqs = cacheProfiles.filter(u => u.role === 'ANGGOTA' && (u.status === 'DELETION_REQUESTED' || u.status === 'DELETED'));
       return `<div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3.5">Anggota</th><th class="px-5 py-3.5">Alasan</th><th class="px-5 py-3.5 text-right">Saldo</th><th class="px-5 py-3.5 text-center">Status</th><th class="px-5 py-3.5 text-right">Aksi</th></tr></thead><tbody class="divide-y divide-slate-100">${reqs.length === 0 ? `<tr><td colspan="5" class="text-center py-8 text-slate-400">Tidak ada pengajuan hapus akun.</td></tr>` : reqs.map(u => `<tr class="hover:bg-slate-50"><td class="px-5 py-4 font-bold text-slate-800">${u.full_name}</td><td class="px-5 py-4 text-xs text-slate-600">${u.deletion_reason || '-'}</td><td class="px-5 py-4 text-right font-extrabold ${Number(u.balance) > 0 ? 'text-rose-600' : 'text-emerald-600'}">${formatRupiah(u.balance)}</td><td class="px-5 py-4 text-center">${statusBadge(u.status)}</td><td class="px-5 py-4 text-right whitespace-nowrap">${u.status === 'DELETION_REQUESTED' ? `<button onclick="adminUpdateUserStatus('${u.id}', 'DELETED')" ${Number(u.balance) > 0 ? 'disabled' : ''} class="px-3 py-1.5 bg-rose-600 disabled:bg-slate-300 text-white rounded-lg text-xs font-bold mr-1">Setujui Hapus</button><button onclick="adminUpdateUserStatus('${u.id}', 'ACTIVE')" class="px-3 py-1.5 bg-slate-100 text-slate-700 rounded-lg text-xs font-bold">Tolak</button>` : `<span class="text-xs text-slate-400">Sudah Dihapus</span>`}</td></tr>`).join('')}</tbody></table></div></div>`;
+    }
+
+    // === ADMIN: PATUNGAN SOSIAL (PTS) ===
+    function viewAdminPtsManage() {
+      const anggotaAktif = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE');
+      return `
+        <div class="glass-panel rounded-3xl border border-white p-6 space-y-4">
+          <h3 class="font-extrabold text-dkblue-900 flex items-center gap-2"><i class="fa-solid fa-hand-holding-heart text-dkorange-500"></i> Buat Usulan Patungan Sosial (PTS)</h3>
+          <form onsubmit="handleAdminCreatePts(event)" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <input type="text" id="pts-title" required placeholder="Kegiatan (mis. Santunan / Jenguk Rekan)" class="px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-dkblue-600" />
+            <input type="number" id="pts-amount" required min="1000" step="1000" placeholder="Nominal PTS per Anggota (Rp)" class="px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-dkblue-600" />
+            <button type="submit" class="py-2.5 btn-3d-orange text-white font-bold rounded-xl text-sm"><i class="fa-solid fa-paper-plane mr-1"></i> Ajukan PTS ke Anggota</button>
+          </form>
+          <p class="text-[11px] text-slate-500">PTS hanya dapat dieksekusi setelah seluruh <strong>${anggotaAktif.length}</strong> anggota aktif memberikan persetujuan musyawarah.</p>
+        </div>
+
+        <div class="space-y-4">
+          ${cacheDeductionProposals.length === 0 ? `<div class="glass-panel rounded-3xl border border-white p-8 text-center text-sm text-slate-400">Belum ada usulan Patungan Sosial (PTS).</div>` : cacheDeductionProposals.map(p => {
+            const approvals = cacheDeductionApprovals.filter(a => a.proposal_id === p.id);
+            const approvedCount = approvals.filter(a => a.approved).length;
+            const totalCount = approvals.length;
+            const allApproved = totalCount > 0 && approvedCount === totalCount;
+            return `
+              <div class="glass-panel rounded-3xl border border-white p-5 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                  <div>
+                    <p class="font-extrabold text-dkblue-900">PTS: ${p.title}</p>
+                    <p class="text-xs text-slate-500">Nominal: <strong class="text-rose-600">${formatRupiah(p.amount)}</strong> / anggota &bull; Progress Musyawarah: <strong>${approvedCount}/${totalCount} Setuju</strong></p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    ${statusBadge(p.status)}
+                    ${p.status === 'PENDING' && allApproved ? `<button onclick="executePts('${p.id}')" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold"><i class="fa-solid fa-check-double mr-1"></i>Eksekusi PTS</button>` : ''}
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  ${approvals.map(a => `
+                    <div class="px-3 py-2 rounded-xl border text-xs flex items-center justify-between ${a.approved ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-amber-50 border-amber-200 text-amber-800'}">
+                      <span class="font-bold truncate">${getUserName(a.user_id)}</span>
+                      <span class="font-black">${a.approved ? '<i class="fa-solid fa-check mr-1"></i>SETUJU' : '<i class="fa-solid fa-clock mr-1"></i>BELUM'}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    async function handleAdminCreatePts(e) {
+      e.preventDefault();
+      const title = document.getElementById('pts-title').value.trim();
+      const amount = Number(document.getElementById('pts-amount').value);
+      const anggotaAktif = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE');
+      if (anggotaAktif.length === 0) return showToast('Tidak ada anggota aktif.', 'warning');
+
+      const { data: prop, error } = await sb.from('deduction_proposals')
+        .insert({ title, amount, created_by: currentUser.id, status: 'PENDING' })
+        .select().single();
+      if (error) return showToast('Gagal membuat usulan PTS: ' + error.message, 'error');
+
+      const rows = anggotaAktif.map(u => ({ proposal_id: prop.id, user_id: u.id, approved: false }));
+      const { error: errApp } = await sb.from('deduction_approvals').insert(rows);
+      if (errApp) return showToast('Gagal membuat daftar persetujuan: ' + errApp.message, 'error');
+
+      e.target.reset();
+      showToast('Usulan Patungan Sosial (PTS) berhasil dikirim ke seluruh anggota!', 'success');
+      refreshAllData(false);
+    }
+
+    async function executePts(proposalId) {
+      const prop = cacheDeductionProposals.find(p => p.id === proposalId);
+      const approvals = cacheDeductionApprovals.filter(a => a.proposal_id === proposalId);
+      if (!prop || approvals.some(a => !a.approved)) {
+        return showToast('Belum semua anggota menyetujui PTS ini!', 'warning');
+      }
+
+      openConfirmModal('Eksekusi Patungan Sosial (PTS)?', `Saldo seluruh anggota (${approvals.length} akun) akan dialokasikan sebesar ${formatRupiah(prop.amount)} untuk kegiatan "${prop.title}".`, async () => {
+        for (const a of approvals) {
+          await sb.from('transactions').insert({
+            user_id: a.user_id,
+            type: 'PENCAIRAN',
+            amount: prop.amount,
+            status: 'APPROVED',
+            processed_by: currentUser.id,
+            notes: `Patungan Sosial (PTS): ${prop.title}`
+          });
+        }
+        await sb.from('deduction_proposals').update({ status: 'APPROVED' }).eq('id', proposalId);
+        showToast('Patungan Sosial (PTS) berhasil dieksekusi!', 'success');
+        refreshAllData(false);
+      });
+    }
+
+    // === ANGGOTA: PERSETUJUAN PATUNGAN SOSIAL (PTS) ===
+    function viewAnggotaPtsConsent() {
+      const myApprovals = cacheDeductionApprovals.filter(a => a.user_id === currentUser.id);
+      return `
+        <div class="space-y-4">
+          ${myApprovals.length === 0 ? `<div class="glass-panel rounded-3xl border border-white p-8 text-center text-sm text-slate-400">Saat ini tidak ada usulan Patungan Sosial (PTS).</div>` : myApprovals.map(a => {
+            const p = cacheDeductionProposals.find(x => x.id === a.proposal_id);
+            if (!p) return '';
+            return `
+              <div class="glass-panel rounded-3xl border border-white p-5 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <p class="font-extrabold text-dkblue-900">PTS: ${p.title}</p>
+                  <p class="text-xs text-slate-500 mt-0.5">Nominal Patungan: <strong class="text-rose-600">${formatRupiah(p.amount)}</strong> &bull; Status: <strong>${p.status}</strong></p>
+                </div>
+                <div>
+                  ${a.approved
+                    ? `<span class="px-3.5 py-2 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-bold"><i class="fa-solid fa-circle-check mr-1"></i>Anda Sudah Menyetujui</span>`
+                    : `<button onclick="approveMyPts('${a.id}')" class="px-4 py-2 btn-3d-orange text-white rounded-xl text-xs font-bold"><i class="fa-solid fa-handshake mr-1"></i> Setujui PTS</button>`
+                  }
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    async function approveMyPts(approvalId) {
+      const { error } = await sb.from('deduction_approvals')
+        .update({ approved: true, approved_at: new Date().toISOString() })
+        .eq('id', approvalId);
+      if (error) return showToast('Gagal menyetujui PTS: ' + error.message, 'error');
+      showToast('Terima kasih! Anda telah menyetujui Patungan Sosial (PTS).', 'success');
+      refreshAllData(false);
     }
 
     function viewAuditDashboard() {
