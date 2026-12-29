@@ -178,14 +178,14 @@
       <div id="login-card" class="glass-panel rounded-3xl border border-white p-6 sm:p-8 space-y-5 shadow-2xl">
         <div>
           <h2 class="text-xl font-extrabold text-dkblue-900">Masuk ke DANAKITA</h2>
-          <p class="text-xs text-slate-500 mt-1">Masukkan email dan kata sandi akun Anda untuk mengakses sistem.</p>
+          <p class="text-xs text-slate-500 mt-1">Gunakan email atau nomor WA/HP terdaftar dan kata sandi Anda.</p>
         </div>
         <form id="login-form" autocomplete="off" class="space-y-4">
           <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Email</label>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Email atau No. WA / HP</label>
             <div class="relative">
-              <i class="fa-regular fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
-              <input type="email" id="login-email" required autocomplete="off" placeholder="nama@email.com" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 focus:border-dkblue-600 text-sm outline-none bg-white" />
+              <i class="fa-regular fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+              <input type="text" id="login-email" required autocomplete="off" placeholder="nama@email.com atau 0812xxxxxxxx" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 focus:border-dkblue-600 text-sm outline-none bg-white" />
             </div>
           </div>
           <div>
@@ -257,14 +257,14 @@
       <div id="forgot-card" class="hidden glass-panel rounded-3xl border border-white p-6 sm:p-8 space-y-5 shadow-2xl">
         <div>
           <h2 class="text-xl font-extrabold text-dkblue-900">Lupa Kata Sandi</h2>
-          <p class="text-xs text-slate-500 mt-1">Masukkan email akun Anda. Kami akan mengirimkan tautan untuk mereset kata sandi.</p>
+          <p class="text-xs text-slate-500 mt-1">Masukkan email atau nomor WA/HP terdaftar. Kami akan mengirimkan tautan reset ke email Anda.</p>
         </div>
         <form id="forgot-form" autocomplete="off" class="space-y-4">
           <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Email Terdaftar</label>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Email atau No. WA / HP</label>
             <div class="relative">
-              <i class="fa-regular fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
-              <input type="email" id="forgot-email" required placeholder="nama@email.com" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm outline-none bg-white" />
+              <i class="fa-regular fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+              <input type="text" id="forgot-email" required placeholder="nama@email.com atau 0812xxxxxxxx" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm outline-none bg-white" />
             </div>
           </div>
           <button type="submit" id="btn-forgot-submit" class="w-full py-3 btn-3d-orange text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2">
@@ -456,6 +456,13 @@
     const formatDate = (iso) => iso ? new Date(iso).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
     const getInitials = (name) => (name || 'U').split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
 
+    function maskEmail(email) {
+      if (!email || !email.includes('@')) return email || '';
+      const [local, domain] = email.split('@');
+      const visible = local.length <= 2 ? local[0] : local.slice(0, 2);
+      return `${visible}***@${domain}`;
+    }
+
     function getFilteredMutations(isMemberOnly = false) {
       let list = [...cacheTransactions];
       if (!isMemberOnly && filterType !== 'all') list = list.filter(t => t.type === filterType);
@@ -558,13 +565,25 @@
       }
     });
 
+    // === LOGIN MENGGUNAKAN EMAIL ATAU NO. HP/WA ===
     document.getElementById('login-form').addEventListener('submit', async e => {
       e.preventDefault();
       const btn = document.getElementById('btn-login-submit');
       btn.disabled = true; btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Memproses...`;
-      const email = document.getElementById('login-email').value.trim();
+      const rawInput = document.getElementById('login-email').value.trim();
       const password = document.getElementById('login-password').value;
-      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+
+      let emailToLogin = rawInput;
+      if (!rawInput.includes('@')) {
+        const { data: foundEmail, error: rpcErr } = await sb.rpc('get_email_by_phone', { p_phone: rawInput });
+        if (rpcErr || !foundEmail) {
+          btn.disabled = false; btn.innerHTML = `<i class="fa-solid fa-right-to-bracket"></i> Masuk Sekarang`;
+          return showToast('Nomor WA/HP tidak ditemukan atau belum terdaftar.', 'error');
+        }
+        emailToLogin = foundEmail;
+      }
+
+      const { data, error } = await sb.auth.signInWithPassword({ email: emailToLogin, password });
       btn.disabled = false; btn.innerHTML = `<i class="fa-solid fa-right-to-bracket"></i> Masuk Sekarang`;
       if (error) {
         clearLoginForm();
@@ -645,15 +664,27 @@
       showToast('Kode OTP baru telah dikirim ke email Anda.', 'success');
     }
 
+    // === LUPA KATA SANDI DENGAN EMAIL ATAU NO. HP/WA ===
     document.getElementById('forgot-form').addEventListener('submit', async e => {
       e.preventDefault();
       const btn = document.getElementById('btn-forgot-submit');
       btn.disabled = true; btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Mengirim...`;
-      const email = document.getElementById('forgot-email').value.trim();
-      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+      const rawInput = document.getElementById('forgot-email').value.trim();
+
+      let targetEmail = rawInput;
+      if (!rawInput.includes('@')) {
+        const { data: foundEmail, error: rpcErr } = await sb.rpc('get_email_by_phone', { p_phone: rawInput });
+        if (rpcErr || !foundEmail) {
+          btn.disabled = false; btn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> Kirim Link Reset Password`;
+          return showToast('Nomor WA/HP tidak ditemukan.', 'error');
+        }
+        targetEmail = foundEmail;
+      }
+
+      const { error } = await sb.auth.resetPasswordForEmail(targetEmail, { redirectTo: window.location.origin });
       btn.disabled = false; btn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> Kirim Link Reset Password`;
       if (error) return showToast('Gagal mengirim link: ' + error.message, 'error');
-      showToast('Link reset password telah dikirim ke email Anda.', 'success');
+      showToast(`Link reset dikirim ke ${maskEmail(targetEmail)}`, 'success');
       e.target.reset();
       switchAuthTab('login');
     });
@@ -1305,7 +1336,7 @@
       const pendingReg = anggota.filter(u => u.status === 'PENDING').length;
       const pendingTrx = cacheTransactions.filter(t => t.status === 'PENDING').length;
       const pendingDel = anggota.filter(u => u.status === 'DELETION_REQUESTED').length;
-      return `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"><div class="card-3d-blue rounded-3xl p-5 text-white"><p class="text-xs font-bold text-blue-100 uppercase tracking-wider">Total Kas Kelolaan</p><p class="text-2xl font-black mt-2">${formatRupiah(totalKas)}</p></div><div onclick="setTab('approve_users')" class="glass-panel rounded-3xl p-5 border border-white cursor-pointer hover:border-dkorange-400 transition"><p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Daftar Pending</p><p class="text-3xl font-black text-dkorange-500 mt-1">${pendingReg}</p></div><div onclick="setTab('approve_deposits')" class="glass-panel rounded-3xl p-5 border border-white cursor-pointer hover:border-dkblue-400 transition"><p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Transaksi Pending</p><p class="text-3xl font-black text-dkblue-700 mt-1">${pendingTrx}</p></div><div onclick="setTab('approve_deletions')" class="glass-panel rounded-3xl p-5 border border-white cursor-pointer hover:border-rose-400 transition"><p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Ajuan Hapus Akun</p><p class="text-3xl font-black text-rose-600 mt-1">${pendingDel}</p></div></div><div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between"><h3 class="font-extrabold text-dkblue-900">Daftar Anggota & Saldo</h3><span class="text-xs font-bold text-slate-500">${anggota.length} Akun</span></div><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3">Anggota</th><th class="px-5 py-3 text-right">Saldo</th><th class="px-5 py-3 text-center">Status</th></tr></thead><tbody class="divide-y divide-slate-100">${anggota.map(u => `<tr class="hover:bg-slate-50"><td class="px-5 py-3 font-bold text-slate-800">${u.full_name}<div class="text-[11px] font-normal text-slate-400">${u.email}</div></td><td class="px-5 py-3 text-right font-extrabold text-dkblue-800">${formatRupiah(u.balance)}</td><td class="px-5 py-3 text-center">${statusBadge(u.status)}</td></tr>`).join('')}</tbody></table></div></div>`;
+      return `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"><div class="card-3d-blue rounded-3xl p-5 text-white"><p class="text-xs font-bold text-blue-100 uppercase tracking-wider">Total Kas Kelolaan</p><p class="text-2xl font-black mt-2">${formatRupiah(totalKas)}</p></div><div onclick="setTab('approve_users')" class="glass-panel rounded-3xl p-5 border border-white cursor-pointer hover:border-dkorange-400 transition"><p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Daftar Pending</p><p class="text-3xl font-black text-dkorange-500 mt-1">${pendingReg}</p></div><div onclick="setTab('approve_deposits')" class="glass-panel rounded-3xl p-5 border border-white cursor-pointer hover:border-dkblue-400 transition"><p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Transaksi Pending</p><p class="text-3xl font-black text-dkblue-700 mt-1">${pendingTrx}</p></div><div onclick="setTab('approve_deletions')" class="glass-panel rounded-3xl p-5 border border-white cursor-pointer hover:border-rose-400 transition"><p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Ajuan Hapus Akun</p><p class="text-3xl font-black text-rose-600 mt-1">${pendingDel}</p></div></div><div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between"><h3 class="font-extrabold text-dkblue-900">Daftar Anggota & Saldo</h3><span class="text-xs font-bold text-slate-500">${anggota.length} Akun</span></div><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3">Anggota</th><th class="px-5 py-3 text-right">Saldo</th><th class="px-5 py-3 text-center">Status</th></tr></thead><tbody class="divide-y divide-slate-100">${anggota.map(u => `<tr class="hover:bg-slate-50"><td class="px-5 py-3 font-bold text-slate-800">${u.full_name}<div class="text-[11px] font-normal text-slate-400">${u.email} ${u.phone ? '&bull; ' + u.phone : ''}</div></td><td class="px-5 py-3 text-right font-extrabold text-dkblue-800">${formatRupiah(u.balance)}</td><td class="px-5 py-3 text-center">${statusBadge(u.status)}</td></tr>`).join('')}</tbody></table></div></div>`;
     }
 
     function viewAdminApproveUsers() {
@@ -1335,7 +1366,6 @@
       return `<div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3.5">Anggota</th><th class="px-5 py-3.5">Alasan</th><th class="px-5 py-3.5 text-right">Saldo</th><th class="px-5 py-3.5 text-center">Status</th><th class="px-5 py-3.5 text-right">Aksi</th></tr></thead><tbody class="divide-y divide-slate-100">${reqs.length === 0 ? `<tr><td colspan="5" class="text-center py-8 text-slate-400">Tidak ada pengajuan hapus akun.</td></tr>` : reqs.map(u => `<tr class="hover:bg-slate-50"><td class="px-5 py-4 font-bold text-slate-800">${u.full_name}</td><td class="px-5 py-4 text-xs text-slate-600">${u.deletion_reason || '-'}</td><td class="px-5 py-4 text-right font-extrabold ${Number(u.balance) > 0 ? 'text-rose-600' : 'text-emerald-600'}">${formatRupiah(u.balance)}</td><td class="px-5 py-4 text-center">${statusBadge(u.status)}</td><td class="px-5 py-4 text-right whitespace-nowrap">${u.status === 'DELETION_REQUESTED' ? `<button onclick="adminUpdateUserStatus('${u.id}', 'DELETED')" ${Number(u.balance) > 0 ? 'disabled' : ''} class="px-3 py-1.5 bg-rose-600 disabled:bg-slate-300 text-white rounded-lg text-xs font-bold mr-1">Setujui Hapus</button><button onclick="adminUpdateUserStatus('${u.id}', 'ACTIVE')" class="px-3 py-1.5 bg-slate-100 text-slate-700 rounded-lg text-xs font-bold">Tolak</button>` : `<span class="text-xs text-slate-400">Sudah Dihapus</span>`}</td></tr>`).join('')}</tbody></table></div></div>`;
     }
 
-    // === ADMIN: PATUNGAN SOSIAL (PTS) ===
     function viewAdminPtsManage() {
       const anggotaAktif = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE');
       return `
@@ -1427,7 +1457,6 @@
       });
     }
 
-    // === ANGGOTA: PERSETUJUAN PATUNGAN SOSIAL (PTS) ===
     function viewAnggotaPtsConsent() {
       const myApprovals = cacheDeductionApprovals.filter(a => a.user_id === currentUser.id);
       return `
@@ -1480,7 +1509,7 @@
 
     function viewAuditMembers() {
       const list = cacheProfiles.filter(u => u.role === 'ANGGOTA');
-      return `<div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3.5">Anggota</th><th class="px-5 py-3.5 text-right">Saldo</th><th class="px-5 py-3.5 text-center">Status</th></tr></thead><tbody class="divide-y divide-slate-100">${list.map(u => `<tr class="hover:bg-slate-50"><td class="px-5 py-3.5 font-bold text-slate-800">${u.full_name}<div class="text-[11px] font-normal text-slate-400">${u.email}</div></td><td class="px-5 py-3.5 text-right font-extrabold text-dkblue-800">${formatRupiah(u.balance)}</td><td class="px-5 py-3.5 text-center">${statusBadge(u.status)}</td></tr>`).join('')}</tbody></table></div></div>`;
+      return `<div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3.5">Anggota</th><th class="px-5 py-3.5 text-right">Saldo</th><th class="px-5 py-3.5 text-center">Status</th></tr></thead><tbody class="divide-y divide-slate-100">${list.map(u => `<tr class="hover:bg-slate-50"><td class="px-5 py-3.5 font-bold text-slate-800">${u.full_name}<div class="text-[11px] font-normal text-slate-400">${u.email} ${u.phone ? '&bull; ' + u.phone : ''}</div></td><td class="px-5 py-3.5 text-right font-extrabold text-dkblue-800">${formatRupiah(u.balance)}</td><td class="px-5 py-3.5 text-center">${statusBadge(u.status)}</td></tr>`).join('')}</tbody></table></div></div>`;
     }
 
     function viewAllMutationsTable() {
