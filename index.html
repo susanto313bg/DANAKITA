@@ -436,6 +436,39 @@
     let cacheProfiles = [], cacheTransactions = [], cacheAuditLogs = [];
     let cacheDeductionProposals = [], cacheDeductionApprovals = [];
     let cacheAnnouncements = [];
+    let annSubTab = 'active';
+
+    // === MANAJEMEN BERITA SUDAH DIBACA & RIWAYAT HAPUS BERITA ===
+    function getReadAnnIds() {
+      if (!currentUser) return [];
+      try { return JSON.parse(localStorage.getItem(`danakita_read_ann_${currentUser.id}`) || '[]'); } catch { return []; }
+    }
+    function markAnnAsRead(id) {
+      if (!currentUser) return;
+      const list = getReadAnnIds();
+      if (!list.includes(id)) {
+        list.push(id);
+        localStorage.setItem(`danakita_read_ann_${currentUser.id}`, JSON.stringify(list));
+      }
+      renderSidebar();
+      renderContent();
+      showToast('Berita ditandai sudah dibaca dan disembunyikan.', 'info');
+    }
+
+    function getDeletedAnnHistory() {
+      try { return JSON.parse(localStorage.getItem('danakita_deleted_ann_history') || '[]'); } catch { return []; }
+    }
+    function addDeletedAnnHistory(item) {
+      const hist = getDeletedAnnHistory();
+      hist.unshift({ ...item, deleted_at: new Date().toISOString(), deleted_by: currentUser?.full_name || 'ADMIN' });
+      localStorage.setItem('danakita_deleted_ann_history', JSON.stringify(hist.slice(0, 50)));
+    }
+    function clearDeletedAnnItem(idx) {
+      const hist = getDeletedAnnHistory();
+      hist.splice(idx, 1);
+      localStorage.setItem('danakita_deleted_ann_history', JSON.stringify(hist));
+      renderContent();
+    }
 
     // === FORMAT PEMISAH RIBUAN RUPIAH (TITIK) ===
     function formatNumberDot(val) {
@@ -1239,6 +1272,11 @@
       const pendingPtsAdmin = cacheDeductionProposals.filter(p => p.status === 'PENDING').length;
       const pendingPtsMember = cacheDeductionApprovals.filter(a => a.user_id === currentUser.id && !a.approved).length;
 
+      const readIds = getReadAnnIds();
+      const unreadAnnCount = currentUser.role === 'ADMIN'
+        ? cacheAnnouncements.length
+        : cacheAnnouncements.filter(a => !readIds.includes(a.id)).length;
+
       let nav = [];
       if (currentUser.role === 'ANGGOTA') {
         nav = [
@@ -1247,7 +1285,7 @@
           { id: 'withdraw', label: 'Ajukan Pencairan', icon: 'fa-circle-arrow-up' },
           { id: 'status_tracking', label: 'Status Pengajuan', icon: 'fa-hourglass-half', badge: pendingMyTrx },
           { id: 'pts_consent', label: 'Patungan Sosial (PTS)', icon: 'fa-hand-holding-heart', badge: pendingPtsMember },
-          { id: 'announcements', label: 'Papan Pengumuman', icon: 'fa-bullhorn', badge: cacheAnnouncements.length },
+          { id: 'announcements', label: 'Papan Pengumuman', icon: 'fa-bullhorn', badge: unreadAnnCount },
           { id: 'mutations', label: 'Mutasi Saya', icon: 'fa-list-check' },
           { id: 'delete_account', label: 'Ajukan Hapus Akun', icon: 'fa-user-xmark' }
         ];
@@ -1258,7 +1296,7 @@
           { id: 'approve_deposits', label: 'Approval Setoran', icon: 'fa-hand-holding-dollar', badge: pendingSetor },
           { id: 'approve_withdrawals', label: 'Proses Pencairan', icon: 'fa-money-bill-transfer', badge: pendingCair },
           { id: 'pts_manage', label: 'Patungan Sosial (PTS)', icon: 'fa-hand-holding-heart', badge: pendingPtsAdmin },
-          { id: 'announcements', label: 'Notepad Berita', icon: 'fa-bullhorn', badge: cacheAnnouncements.length },
+          { id: 'announcements', label: 'Notepad Berita', icon: 'fa-bullhorn', badge: unreadAnnCount },
           { id: 'approve_deletions', label: 'Approval Hapus Akun', icon: 'fa-user-slash', badge: pendingDel },
           { id: 'all_mutations', label: 'Semua Mutasi', icon: 'fa-receipt' }
         ];
@@ -1266,7 +1304,7 @@
         nav = [
           { id: 'dashboard', label: 'Overview Pengawasan', icon: 'fa-shield-halved' },
           { id: 'audit_logs', label: 'Audit Trail (Log)', icon: 'fa-clock-rotate-left', badge: cacheAuditLogs.length },
-          { id: 'announcements', label: 'Papan Pengumuman', icon: 'fa-bullhorn', badge: cacheAnnouncements.length },
+          { id: 'announcements', label: 'Papan Pengumuman', icon: 'fa-bullhorn', badge: unreadAnnCount },
           { id: 'audit_members', label: 'Data Anggota & Saldo', icon: 'fa-users' },
           { id: 'all_mutations', label: 'Semua Mutasi', icon: 'fa-receipt' }
         ];
@@ -1324,6 +1362,11 @@
     function viewAnnouncements() {
       const isAdmin = currentUser.role === 'ADMIN';
       const anggotaAktif = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE');
+      const readIds = getReadAnnIds();
+      const visibleAnnouncements = isAdmin
+        ? cacheAnnouncements
+        : cacheAnnouncements.filter(a => !readIds.includes(a.id));
+      const deletedHistory = getDeletedAnnHistory();
 
       return `
         ${isAdmin ? `
@@ -1357,26 +1400,67 @@
           </div>
         ` : ''}
 
-        <div class="space-y-3">
-          ${cacheAnnouncements.length === 0 ? `
-            <div class="glass-panel rounded-3xl border border-white p-8 text-center text-sm text-slate-400">
-              Belum ada pengumuman dari admin.
-            </div>
-          ` : cacheAnnouncements.map(a => `
-            <div class="glass-panel rounded-3xl border border-white p-5 space-y-2">
-              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
-                <h4 class="font-extrabold text-dkblue-900 flex items-center gap-2">
-                  <i class="fa-solid fa-bullhorn text-dkorange-500 text-xs"></i> ${escapeHtml(a.title)}
-                </h4>
-                <div class="flex items-center gap-2">
-                  <span class="text-[11px] text-slate-400">${formatDate(a.created_at)}</span>
-                  ${isAdmin ? `<button onclick="deleteAnnouncement('${a.id}')" class="text-rose-500 hover:text-rose-700 text-xs" title="Hapus"><i class="fa-solid fa-trash"></i></button>` : ''}
-                </div>
+        ${isAdmin ? `
+          <div class="flex gap-2">
+            <button onclick="annSubTab='active'; renderContent();" class="px-4 py-2 rounded-xl text-xs font-bold transition ${annSubTab === 'active' ? 'btn-3d-blue text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}">
+              <i class="fa-solid fa-bullhorn mr-1"></i> Berita Aktif (${visibleAnnouncements.length})
+            </button>
+            <button onclick="annSubTab='deleted'; renderContent();" class="px-4 py-2 rounded-xl text-xs font-bold transition ${annSubTab === 'deleted' ? 'btn-3d-orange text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}">
+              <i class="fa-solid fa-clock-rotate-left mr-1"></i> Riwayat Hapus (${deletedHistory.length})
+            </button>
+          </div>
+        ` : ''}
+
+        ${(!isAdmin || annSubTab === 'active') ? `
+          <div class="space-y-3">
+            ${visibleAnnouncements.length === 0 ? `
+              <div class="glass-panel rounded-3xl border border-white p-8 text-center text-sm text-slate-400">
+                ${isAdmin ? 'Belum ada pengumuman aktif.' : 'Semua pengumuman sudah dibaca atau belum ada berita baru.'}
               </div>
-              <p class="text-sm text-slate-700 whitespace-pre-line leading-relaxed">${escapeHtml(a.content)}</p>
-            </div>
-          `).join('')}
-        </div>
+            ` : visibleAnnouncements.map(a => `
+              <div class="glass-panel rounded-3xl border border-white p-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                  <h4 class="font-extrabold text-dkblue-900 flex items-center gap-2">
+                    <i class="fa-solid fa-bullhorn text-dkorange-500 text-xs"></i> ${escapeHtml(a.title)}
+                  </h4>
+                  <div class="flex items-center gap-2">
+                    <span class="text-[11px] text-slate-400">${formatDate(a.created_at)}</span>
+                    ${isAdmin ? `<button onclick="deleteAnnouncement('${a.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-bold transition" title="Hapus Berita"><i class="fa-solid fa-trash mr-1"></i>Hapus</button>` : ''}
+                  </div>
+                </div>
+                <p class="text-sm text-slate-700 whitespace-pre-line leading-relaxed">${escapeHtml(a.content)}</p>
+                ${!isAdmin ? `
+                  <div class="pt-1 flex justify-end">
+                    <button onclick="markAnnAsRead('${a.id}')" class="px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition flex items-center gap-1.5">
+                      <i class="fa-solid fa-check-double"></i> Sudah Dibaca &amp; Sembunyikan
+                    </button>
+                  </div>
+                ` : ''}
+              </div>
+            `).join('')}
+          </div>
+        ` : `
+          <div class="space-y-3">
+            ${deletedHistory.length === 0 ? `
+              <div class="glass-panel rounded-3xl border border-white p-8 text-center text-sm text-slate-400">
+                Belum ada riwayat berita yang dihapus.
+              </div>
+            ` : deletedHistory.map((h, idx) => `
+              <div class="glass-panel rounded-3xl border border-slate-200 p-5 space-y-2 opacity-90">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                  <h4 class="font-extrabold text-slate-700 flex items-center gap-2">
+                    <i class="fa-solid fa-trash-can text-rose-500 text-xs"></i> ${escapeHtml(h.title)}
+                  </h4>
+                  <div class="flex items-center gap-2">
+                    <span class="text-[11px] text-rose-500 font-semibold">Dihapus: ${formatDate(h.deleted_at)} oleh ${escapeHtml(h.deleted_by || 'ADMIN')}</span>
+                    <button onclick="clearDeletedAnnItem(${idx})" class="text-slate-400 hover:text-rose-600 text-xs" title="Hapus dari riwayat"><i class="fa-solid fa-xmark"></i></button>
+                  </div>
+                </div>
+                <p class="text-sm text-slate-500 whitespace-pre-line leading-relaxed">${escapeHtml(h.content)}</p>
+              </div>
+            `).join('')}
+          </div>
+        `}
       `;
     }
 
@@ -1412,10 +1496,12 @@
     }
 
     async function deleteAnnouncement(id) {
-      openConfirmModal('Hapus Pengumuman?', 'Pengumuman ini akan dihapus dari papan informasi semua anggota.', async () => {
+      openConfirmModal('Hapus Pengumuman?', 'Pengumuman ini akan dihapus dari papan informasi semua anggota dan masuk ke Riwayat Hapus.', async () => {
+        const target = cacheAnnouncements.find(a => a.id === id);
         const { error } = await sb.from('announcements').delete().eq('id', id);
         if (error) return showToast('Gagal menghapus: ' + error.message, 'error');
-        showToast('Pengumuman dihapus.', 'info');
+        if (target) addDeletedAnnHistory({ id: target.id, title: target.title, content: target.content, created_at: target.created_at });
+        showToast('Pengumuman dihapus & disimpan di Riwayat Hapus.', 'info');
         refreshAllData(false);
       });
     }
