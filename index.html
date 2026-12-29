@@ -111,6 +111,7 @@
     }
     body[data-theme="dark"] .glass-panel h2,
     body[data-theme="dark"] .glass-panel h3,
+    body[data-theme="dark"] .glass-panel h4,
     body[data-theme="dark"] #page-title { color: #f8fafc !important; }
     body[data-theme="dark"] .glass-panel label,
     body[data-theme="dark"] .glass-panel td { color: #cbd5e1; }
@@ -336,7 +337,7 @@
 
         <div class="bg-white/10 border border-white/15 rounded-2xl p-3.5 mb-6 backdrop-blur-md">
           <div class="flex items-center gap-3">
-            <div id="sidebar-avatar" class="w-10 h-10 rounded-xl bg-dkorange-500 text-white font-extrabold flex items-center justify-center text-sm shrink-0 shadow">U</div>
+            <div id="sidebar-avatar" class="w-10 h-10 rounded-xl bg-dkorange-500 text-white font-extrabold flex items-center justify-center text-sm shrink-0 shadow overflow-hidden">U</div>
             <div class="min-w-0">
               <p id="sidebar-user-name" class="text-sm font-bold text-white truncate">Pengguna</p>
               <p id="sidebar-user-role" class="text-[11px] font-bold text-dkorange-300 uppercase tracking-wider">ROLE</p>
@@ -374,7 +375,11 @@
             <h2 id="page-title" class="text-2xl font-black text-dkblue-900 tracking-tight">Ringkasan</h2>
             <p id="page-subtitle" class="text-sm text-slate-500 mt-0.5">Pantau aktivitas dan simpanan secara transparan.</p>
           </div>
-          <div class="flex items-center gap-2 relative">
+          <div class="flex flex-wrap items-center gap-2 relative">
+            <div id="realtime-clock-box" class="flex items-center gap-2 px-3.5 py-2 bg-white border border-slate-200 rounded-xl shadow-sm text-xs font-bold text-dkblue-900">
+              <i class="fa-regular fa-clock text-dkorange-500"></i>
+              <span id="realtime-clock">-</span>
+            </div>
             <button onclick="toggleNotifPanel()" id="btn-notif-bell" title="Notifikasi" class="relative p-2.5 bg-white border border-slate-200 hover:bg-dkblue-50 text-dkblue-800 rounded-xl shadow-sm transition">
               <i class="fa-solid fa-bell text-sm"></i>
               <span id="notif-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-black flex items-center justify-center shadow">0</span>
@@ -420,6 +425,7 @@
     let deferredInstallPrompt = null;
     let cacheProfiles = [], cacheTransactions = [], cacheAuditLogs = [];
     let cacheDeductionProposals = [], cacheDeductionApprovals = [];
+    let cacheAnnouncements = [];
 
     // === AUTO-LOGOUT JIKA TIDAK ADA AKTIVITAS (10 MENIT) ===
     const IDLE_TIMEOUT_MS = 10 * 60 * 1000;
@@ -439,6 +445,39 @@
     ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click'].forEach(evt => {
       window.addEventListener(evt, resetIdleTimer, { passive: true });
     });
+
+    // === JAM REALTIME (HARI, TANGGAL, JAM) ===
+    function updateRealtimeClock() {
+      const el = document.getElementById('realtime-clock');
+      if (!el) return;
+      const now = new Date();
+      const hari = now.toLocaleDateString('id-ID', { weekday: 'long' });
+      const tgl = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+      const jam = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).replace(/\./g, ':');
+      el.textContent = `${hari}, ${tgl} • ${jam} WIB`;
+    }
+    setInterval(updateRealtimeClock, 1000);
+
+    // === NOTIFIKASI POP-UP BROWSER / HP ===
+    async function requestBrowserNotifPermission() {
+      if (!('Notification' in window)) return;
+      if (Notification.permission === 'default') {
+        try { await Notification.requestPermission(); } catch (_) {}
+      }
+    }
+
+    function showSystemNotif(title, body) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      try {
+        const n = new Notification(title, {
+          body,
+          icon: '192_.png',
+          badge: '192_.png',
+          vibrate: [200, 100, 200]
+        });
+        n.onclick = () => { window.focus(); n.close(); };
+      } catch (_) {}
+    }
 
     // === PROTEKSI ANTI-XSS UNTUK TEKS DINAMIS ===
     function escapeHtml(str) {
@@ -783,6 +822,8 @@
       refreshAllData(false);
       setupRealtime();
       resetIdleTimer();
+      updateRealtimeClock();
+      requestBrowserNotifPermission();
       showToast(`Selamat datang, ${profile.full_name}!`, 'success');
     }
 
@@ -991,6 +1032,7 @@
       renderNotifPanel();
       showToast(`${title} — ${desc}`, toastType);
       playNotifSound();
+      showSystemNotif(title, desc);
     }
 
     function renderNotifPanel() {
@@ -1075,6 +1117,10 @@
           refreshAllData(false);
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'deduction_approvals' }, () => refreshAllData(false))
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'announcements' }, (payload) => {
+          pushNotif(`Pengumuman: ${payload.new.title}`, (payload.new.content || '').slice(0, 100), 'info');
+          refreshAllData(false);
+        })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'audit_logs' }, () => refreshAllData(false))
         .subscribe((status) => {
           const ok = status === 'SUBSCRIBED';
@@ -1086,36 +1132,42 @@
     async function refreshAllData(notify = false) {
       if (!currentUser) return;
       if (currentUser.role === 'ANGGOTA') {
-        const [{ data: me }, { data: txs }, { data: props }, { data: apps }] = await Promise.all([
+        const [{ data: me }, { data: txs }, { data: props }, { data: apps }, { data: anns }] = await Promise.all([
           sb.from('profiles').select('*').eq('id', currentUser.id).single(),
           sb.from('transactions').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false }),
           sb.from('deduction_proposals').select('*').order('created_at', { ascending: false }),
-          sb.from('deduction_approvals').select('*').eq('user_id', currentUser.id)
+          sb.from('deduction_approvals').select('*').eq('user_id', currentUser.id),
+          sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(20)
         ]);
         if (me) currentUser = me;
         cacheProfiles = me ? [me] : []; cacheTransactions = txs || [];
         cacheDeductionProposals = props || []; cacheDeductionApprovals = apps || [];
+        cacheAnnouncements = anns || [];
       } else if (currentUser.role === 'ADMIN') {
-        const [{ data: profs }, { data: txs }, { data: props }, { data: apps }] = await Promise.all([
+        const [{ data: profs }, { data: txs }, { data: props }, { data: apps }, { data: anns }] = await Promise.all([
           sb.from('profiles').select('*').order('created_at', { ascending: false }),
           sb.from('transactions').select('*').order('created_at', { ascending: false }),
           sb.from('deduction_proposals').select('*').order('created_at', { ascending: false }),
-          sb.from('deduction_approvals').select('*')
+          sb.from('deduction_approvals').select('*'),
+          sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(20)
         ]);
         cacheProfiles = profs || []; cacheTransactions = txs || [];
         cacheDeductionProposals = props || []; cacheDeductionApprovals = apps || [];
+        cacheAnnouncements = anns || [];
         const me = cacheProfiles.find(p => p.id === currentUser.id);
         if (me) currentUser = me;
       } else {
-        const [{ data: profs }, { data: txs }, { data: logs }, { data: props }, { data: apps }] = await Promise.all([
+        const [{ data: profs }, { data: txs }, { data: logs }, { data: props }, { data: apps }, { data: anns }] = await Promise.all([
           sb.from('profiles').select('*').order('created_at', { ascending: false }),
           sb.from('transactions').select('*').order('created_at', { ascending: false }),
           sb.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(150),
           sb.from('deduction_proposals').select('*').order('created_at', { ascending: false }),
-          sb.from('deduction_approvals').select('*')
+          sb.from('deduction_approvals').select('*'),
+          sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(20)
         ]);
         cacheProfiles = profs || []; cacheTransactions = txs || []; cacheAuditLogs = logs || [];
         cacheDeductionProposals = props || []; cacheDeductionApprovals = apps || [];
+        cacheAnnouncements = anns || [];
         const me = cacheProfiles.find(p => p.id === currentUser.id);
         if (me) currentUser = me;
       }
@@ -1135,10 +1187,18 @@
     const getUserName = (id) => cacheProfiles.find(p => p.id === id)?.full_name || 'Pengguna';
 
     function renderSidebar() {
-      document.getElementById('sidebar-avatar').textContent = getInitials(currentUser.full_name);
+      const avatarEl = document.getElementById('sidebar-avatar');
+      if (currentUser.avatar_url) {
+        avatarEl.innerHTML = `<img src="${escapeHtml(currentUser.avatar_url)}" alt="Foto" class="w-full h-full object-cover rounded-xl" />`;
+      } else {
+        avatarEl.textContent = getInitials(currentUser.full_name);
+      }
       document.getElementById('sidebar-user-name').textContent = currentUser.full_name;
       document.getElementById('sidebar-user-role').textContent = currentUser.role;
-      document.getElementById('sidebar-account-info').innerHTML = `<span>Status:</span><span class="font-bold text-emerald-300">${escapeHtml(currentUser.status)}</span>`;
+      document.getElementById('sidebar-account-info').innerHTML = `
+        <span>ID: <strong class="text-white">${escapeHtml(currentUser.member_code || '-')}</strong></span>
+        <span class="font-bold text-emerald-300">${escapeHtml(currentUser.status)}</span>
+      `;
 
       const mobBadge = document.getElementById('mobile-role-badge');
       mobBadge.textContent = currentUser.role;
@@ -1158,6 +1218,7 @@
           { id: 'deposit', label: 'Setor Tabungan', icon: 'fa-circle-arrow-down' },
           { id: 'withdraw', label: 'Ajukan Pencairan', icon: 'fa-circle-arrow-up' },
           { id: 'pts_consent', label: 'Patungan Sosial (PTS)', icon: 'fa-hand-holding-heart', badge: pendingPtsMember },
+          { id: 'announcements', label: 'Papan Pengumuman', icon: 'fa-bullhorn', badge: cacheAnnouncements.length },
           { id: 'mutations', label: 'Mutasi Saya', icon: 'fa-list-check' },
           { id: 'delete_account', label: 'Ajukan Hapus Akun', icon: 'fa-user-xmark' }
         ];
@@ -1168,6 +1229,7 @@
           { id: 'approve_deposits', label: 'Approval Setoran', icon: 'fa-hand-holding-dollar', badge: pendingSetor },
           { id: 'approve_withdrawals', label: 'Proses Pencairan', icon: 'fa-money-bill-transfer', badge: pendingCair },
           { id: 'pts_manage', label: 'Patungan Sosial (PTS)', icon: 'fa-hand-holding-heart', badge: pendingPtsAdmin },
+          { id: 'announcements', label: 'Notepad Berita', icon: 'fa-bullhorn', badge: cacheAnnouncements.length },
           { id: 'approve_deletions', label: 'Approval Hapus Akun', icon: 'fa-user-slash', badge: pendingDel },
           { id: 'all_mutations', label: 'Semua Mutasi', icon: 'fa-receipt' }
         ];
@@ -1175,6 +1237,7 @@
         nav = [
           { id: 'dashboard', label: 'Overview Pengawasan', icon: 'fa-shield-halved' },
           { id: 'audit_logs', label: 'Audit Trail (Log)', icon: 'fa-clock-rotate-left', badge: cacheAuditLogs.length },
+          { id: 'announcements', label: 'Papan Pengumuman', icon: 'fa-bullhorn', badge: cacheAnnouncements.length },
           { id: 'audit_members', label: 'Data Anggota & Saldo', icon: 'fa-users' },
           { id: 'all_mutations', label: 'Semua Mutasi', icon: 'fa-receipt' }
         ];
@@ -1192,8 +1255,16 @@
       const c = document.getElementById('main-content'), title = document.getElementById('page-title'), sub = document.getElementById('page-subtitle');
       if (currentTab === 'settings') {
         title.textContent = 'Pengaturan Profil & Tema';
-        sub.textContent = 'Kelola informasi akun, kata sandi, dan tampilan aplikasi Anda.';
+        sub.textContent = 'Kelola informasi akun, foto profil, kata sandi, dan tampilan aplikasi Anda.';
         c.innerHTML = viewProfileSettings();
+        return;
+      }
+      if (currentTab === 'announcements') {
+        title.textContent = currentUser.role === 'ADMIN' ? 'Notepad Berita Admin' : 'Papan Pengumuman';
+        sub.textContent = currentUser.role === 'ADMIN'
+          ? 'Tulis pengumuman atau pemberitahuan PTS untuk dikirim ke seluruh anggota atau pengecualian tertentu.'
+          : 'Informasi dan pemberitahuan terbaru dari pengelola.';
+        c.innerHTML = viewAnnouncements();
         return;
       }
 
@@ -1220,6 +1291,105 @@
       }
     }
 
+    function viewAnnouncements() {
+      const isAdmin = currentUser.role === 'ADMIN';
+      const anggotaAktif = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE');
+
+      return `
+        ${isAdmin ? `
+          <div class="glass-panel rounded-3xl border border-white p-6 space-y-4">
+            <h3 class="font-extrabold text-dkblue-900 flex items-center gap-2">
+              <i class="fa-solid fa-note-sticky text-dkorange-500"></i> Tulis Berita / Pemberitahuan Baru
+            </h3>
+            <form onsubmit="handleSendAnnouncement(event)" class="space-y-4">
+              <input type="text" id="ann-title" required placeholder="Judul (mis: Info Patungan Sosial Bulan Ini)" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-dkblue-600" />
+              <textarea id="ann-content" rows="4" required placeholder="Tulis isi pengumuman lengkap di sini..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-dkblue-600"></textarea>
+
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-slate-700 uppercase tracking-wider">Penerima Berita (Hilangkan centang untuk mengecualikan)</span>
+                  <button type="button" onclick="toggleAllAnnTargets(this)" class="text-[11px] font-bold text-dkblue-700 hover:underline">Pilih / Lepas Semua</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-40 overflow-y-auto custom-scrollbar">
+                  ${anggotaAktif.map(u => `
+                    <label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer hover:border-dkblue-400">
+                      <input type="checkbox" class="ann-target-cb accent-dkblue-700" value="${u.id}" checked />
+                      <span class="truncate">${escapeHtml(u.full_name)}</span>
+                    </label>
+                  `).join('')}
+                </div>
+              </div>
+
+              <button type="submit" class="w-full sm:w-auto px-6 py-2.5 btn-3d-orange text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2">
+                <i class="fa-solid fa-paper-plane"></i> Kirim ke Anggota Terpilih
+              </button>
+            </form>
+          </div>
+        ` : ''}
+
+        <div class="space-y-3">
+          ${cacheAnnouncements.length === 0 ? `
+            <div class="glass-panel rounded-3xl border border-white p-8 text-center text-sm text-slate-400">
+              Belum ada pengumuman dari admin.
+            </div>
+          ` : cacheAnnouncements.map(a => `
+            <div class="glass-panel rounded-3xl border border-white p-5 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                <h4 class="font-extrabold text-dkblue-900 flex items-center gap-2">
+                  <i class="fa-solid fa-bullhorn text-dkorange-500 text-xs"></i> ${escapeHtml(a.title)}
+                </h4>
+                <div class="flex items-center gap-2">
+                  <span class="text-[11px] text-slate-400">${formatDate(a.created_at)}</span>
+                  ${isAdmin ? `<button onclick="deleteAnnouncement('${a.id}')" class="text-rose-500 hover:text-rose-700 text-xs" title="Hapus"><i class="fa-solid fa-trash"></i></button>` : ''}
+                </div>
+              </div>
+              <p class="text-sm text-slate-700 whitespace-pre-line leading-relaxed">${escapeHtml(a.content)}</p>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function toggleAllAnnTargets(btn) {
+      const cbs = [...document.querySelectorAll('.ann-target-cb')];
+      const allChecked = cbs.every(cb => cb.checked);
+      cbs.forEach(cb => cb.checked = !allChecked);
+    }
+
+    async function handleSendAnnouncement(e) {
+      e.preventDefault();
+      const title = document.getElementById('ann-title').value.trim();
+      const content = document.getElementById('ann-content').value.trim();
+      const checkedIds = [...document.querySelectorAll('.ann-target-cb:checked')].map(cb => cb.value);
+
+      if (checkedIds.length === 0) {
+        return showToast('Pilih minimal 1 anggota penerima berita.', 'warning');
+      }
+
+      const allActiveCount = document.querySelectorAll('.ann-target-cb').length;
+      const target_user_ids = checkedIds.length === allActiveCount ? null : checkedIds;
+
+      const { error } = await sb.from('announcements').insert({
+        title,
+        content,
+        target_user_ids,
+        created_by: currentUser.id
+      });
+      if (error) return showToast('Gagal mengirim berita: ' + error.message, 'error');
+      e.target.reset();
+      showToast(`Berita terkirim ke ${checkedIds.length} anggota!`, 'success');
+      refreshAllData(false);
+    }
+
+    async function deleteAnnouncement(id) {
+      openConfirmModal('Hapus Pengumuman?', 'Pengumuman ini akan dihapus dari papan informasi semua anggota.', async () => {
+        const { error } = await sb.from('announcements').delete().eq('id', id);
+        if (error) return showToast('Gagal menghapus: ' + error.message, 'error');
+        showToast('Pengumuman dihapus.', 'info');
+        refreshAllData(false);
+      });
+    }
+
     function viewProfileSettings() {
       const currentTheme = localStorage.getItem('danakita_theme') || 'default';
       const themes = [
@@ -1231,8 +1401,38 @@
       return `
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div class="glass-panel rounded-3xl border border-white p-6 space-y-5">
-            <h3 class="font-extrabold text-dkblue-900 flex items-center gap-2"><i class="fa-solid fa-user-pen text-dkorange-500"></i> Informasi Profil</h3>
+            <h3 class="font-extrabold text-dkblue-900 flex items-center gap-2"><i class="fa-solid fa-user-pen text-dkorange-500"></i> Kartu &amp; Informasi Profil</h3>
+
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center gap-4">
+              <div id="prof-avatar-preview" class="w-16 h-16 rounded-2xl bg-dkorange-500 text-white font-black text-xl flex items-center justify-center shrink-0 overflow-hidden shadow">
+                ${currentUser.avatar_url
+                  ? `<img src="${escapeHtml(currentUser.avatar_url)}" alt="Foto Profil" class="w-full h-full object-cover" />`
+                  : escapeHtml(getInitials(currentUser.full_name))}
+              </div>
+              <div class="min-w-0 flex-1 space-y-1">
+                <p class="text-base font-black text-dkblue-900 truncate">${escapeHtml(currentUser.full_name)}</p>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-dkblue-100 text-dkblue-800">${escapeHtml(currentUser.role)}</span>
+                  ${statusBadge(currentUser.status)}
+                </div>
+                <p class="text-xs font-bold text-slate-600">No. ID: <span class="font-mono text-dkorange-600">${escapeHtml(currentUser.member_code || '-')}</span></p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="px-3.5 py-2 rounded-xl bg-dkblue-50 hover:bg-dkblue-100 text-dkblue-800 text-xs font-bold cursor-pointer transition">
+                <i class="fa-solid fa-camera mr-1"></i> ${currentUser.avatar_url ? 'Ganti Foto' : 'Pasang Foto (Opsional)'}
+                <input type="file" accept="image/*" class="hidden" onchange="handleAvatarUpload(event)" />
+              </label>
+              ${currentUser.avatar_url ? `<button type="button" onclick="handleRemoveAvatar()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition"><i class="fa-solid fa-trash mr-1"></i> Hapus Foto</button>` : ''}
+              <span class="text-[10px] text-slate-400">Otomatis diperkecil</span>
+            </div>
+
             <form onsubmit="handleUpdateProfile(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nomor ID Anggota</label>
+                <input type="text" value="${escapeHtml(currentUser.member_code || '-')}" disabled class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-600 font-mono font-bold text-sm" />
+              </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Email Akun</label>
                 <input type="email" value="${escapeHtml(currentUser.email)}" disabled class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-500 text-sm" />
@@ -1251,7 +1451,7 @@
 
           <div class="space-y-6">
             <div class="glass-panel rounded-3xl border border-white p-6 space-y-4">
-              <h3 class="font-extrabold text-dkblue-900 flex items-center gap-2"><i class="fa-solid fa-palette text-dkorange-500"></i> Tampilan & Tema</h3>
+              <h3 class="font-extrabold text-dkblue-900 flex items-center gap-2"><i class="fa-solid fa-palette text-dkorange-500"></i> Tampilan &amp; Tema</h3>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 ${themes.map(t => `
                   <button type="button" onclick="applyTheme('${t.id}'); renderContent(); showToast('Tema diubah ke ${t.name}', 'info');" class="p-3 rounded-2xl border text-left transition flex items-center gap-3 ${currentTheme === t.id ? 'border-dkorange-500 ring-2 ring-dkorange-400/40 bg-white/80' : 'border-slate-200 hover:border-dkblue-300 bg-white/40'}">
@@ -1276,6 +1476,43 @@
           </div>
         </div>
       `;
+    }
+
+    async function handleAvatarUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = async () => {
+          const canvas = document.createElement('canvas');
+          const maxSize = 240;
+          let w = img.width, h = img.height;
+          if (w > h) { if (w > maxSize) { h = Math.round(h * maxSize / w); w = maxSize; } }
+          else { if (h > maxSize) { w = Math.round(w * maxSize / h); h = maxSize; } }
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+
+          const { error } = await sb.from('profiles').update({ avatar_url: dataUrl }).eq('id', currentUser.id);
+          if (error) return showToast('Gagal menyimpan foto: ' + error.message, 'error');
+          currentUser.avatar_url = dataUrl;
+          renderSidebar();
+          renderContent();
+          showToast('Foto profil berhasil diperbarui!', 'success');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function handleRemoveAvatar() {
+      const { error } = await sb.from('profiles').update({ avatar_url: null }).eq('id', currentUser.id);
+      if (error) return showToast('Gagal menghapus foto: ' + error.message, 'error');
+      currentUser.avatar_url = null;
+      renderSidebar();
+      renderContent();
+      showToast('Foto profil dihapus.', 'info');
     }
 
     async function handleUpdateProfile(e) {
@@ -1304,7 +1541,7 @@
     function viewAnggotaDashboard() {
       const totalIn = cacheTransactions.filter(t => t.type === 'SETORAN' && t.status === 'APPROVED').reduce((s, t) => s + Number(t.amount), 0);
       const totalOut = cacheTransactions.filter(t => t.type === 'PENCAIRAN' && t.status === 'APPROVED').reduce((s, t) => s + Number(t.amount), 0);
-      return `<div class="grid grid-cols-1 lg:grid-cols-3 gap-6"><div class="lg:col-span-2 card-3d-blue rounded-3xl p-6 sm:p-7 text-white relative overflow-hidden flex flex-col justify-between min-h-[210px]"><div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-white/10"></div><div class="absolute right-8 -bottom-16 w-40 h-40 rounded-full bg-dkorange-500/25 blur-xl"></div><div class="relative z-10 flex items-center justify-between"><div><p class="text-xs font-bold text-blue-100/90 uppercase tracking-widest">Saldo Tabungan Aktif</p><p class="text-3xl sm:text-4xl font-black tracking-tight mt-2">${formatRupiah(currentUser.balance)}</p></div><div class="w-12 h-12 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center text-2xl text-dkorange-400"><i class="fa-solid fa-sim-card"></i></div></div><div class="relative z-10 flex flex-wrap items-end justify-between gap-4 mt-8 pt-4 border-t border-white/15"><div><p class="text-[10px] text-blue-200 uppercase tracking-widest">Email Akun</p><p class="text-sm font-bold mt-0.5">${escapeHtml(currentUser.email)}</p></div><div class="text-right">${statusBadge(currentUser.status)}</div></div></div><div class="flex flex-col gap-4"><div class="glass-panel rounded-3xl p-5 border border-white flex-1 flex flex-col justify-center"><div class="flex items-center justify-between mb-1"><span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Setoran</span><span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-arrow-down"></i></span></div><p class="text-2xl font-black text-emerald-600">${formatRupiah(totalIn)}</p></div><div class="glass-panel rounded-3xl p-5 border border-white flex-1 flex flex-col justify-center"><div class="flex items-center justify-between mb-1"><span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Pencairan</span><span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-arrow-up"></i></span></div><p class="text-2xl font-black text-rose-600">${formatRupiah(totalOut)}</p></div></div></div><div class="grid grid-cols-1 sm:grid-cols-3 gap-4"><button onclick="setTab('deposit')" class="btn-3d-orange text-white rounded-2xl p-4 font-bold text-sm flex items-center justify-center gap-2.5"><i class="fa-solid fa-circle-arrow-down text-lg"></i> Setor Tabungan</button><button onclick="setTab('withdraw')" class="btn-3d-blue text-white rounded-2xl p-4 font-bold text-sm flex items-center justify-center gap-2.5"><i class="fa-solid fa-circle-arrow-up text-lg"></i> Ajukan Pencairan</button><button onclick="setTab('pts_consent')" class="bg-white border border-slate-200 hover:border-dkorange-400 text-dkblue-900 rounded-2xl p-4 font-bold text-sm shadow-sm flex items-center justify-center gap-2.5 transition"><i class="fa-solid fa-hand-holding-heart text-lg text-dkorange-500"></i> Patungan Sosial (PTS)</button></div><div class="glass-panel rounded-3xl border border-white p-6"><div class="flex items-center justify-between mb-4"><h3 class="font-extrabold text-dkblue-900">5 Mutasi Terakhir</h3><button onclick="setTab('mutations')" class="text-xs font-bold text-dkorange-600 hover:underline">Lihat Semua &rarr;</button></div>${cacheTransactions.length === 0 ? `<p class="text-center text-sm text-slate-400 py-6">Belum ada transaksi.</p>` : `<div class="divide-y divide-slate-100">${cacheTransactions.slice(0, 5).map(t => `<div class="py-3 flex items-center justify-between gap-3"><div class="flex items-center gap-3 min-w-0"><div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${t.type === 'SETORAN' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}"><i class="fa-solid ${t.type === 'SETORAN' ? 'fa-arrow-down' : 'fa-arrow-up'} text-xs"></i></div><div class="min-w-0"><p class="text-sm font-bold text-slate-800 truncate">${escapeHtml(t.type)} — ${escapeHtml(t.notes || '-')}</p><p class="text-[11px] text-slate-400">${formatDate(t.created_at)}</p></div></div><div class="text-right shrink-0"><p class="text-sm font-extrabold ${t.type === 'SETORAN' ? 'text-emerald-600' : 'text-rose-600'}">${t.type === 'SETORAN' ? '+' : '-'}${formatRupiah(t.amount)}</p><div class="mt-0.5">${statusBadge(t.status)}</div></div></div>`).join('')}</div>`}</div>`;
+      return `<div class="grid grid-cols-1 lg:grid-cols-3 gap-6"><div class="lg:col-span-2 card-3d-blue rounded-3xl p-6 sm:p-7 text-white relative overflow-hidden flex flex-col justify-between min-h-[210px]"><div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-white/10"></div><div class="absolute right-8 -bottom-16 w-40 h-40 rounded-full bg-dkorange-500/25 blur-xl"></div><div class="relative z-10 flex items-center justify-between"><div><p class="text-xs font-bold text-blue-100/90 uppercase tracking-widest">Saldo Tabungan Aktif</p><p class="text-3xl sm:text-4xl font-black tracking-tight mt-2">${formatRupiah(currentUser.balance)}</p></div><div class="w-12 h-12 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center text-2xl text-dkorange-400"><i class="fa-solid fa-sim-card"></i></div></div><div class="relative z-10 flex flex-wrap items-end justify-between gap-4 mt-8 pt-4 border-t border-white/15"><div><p class="text-[10px] text-blue-200 uppercase tracking-widest">No. ID &bull; Email Akun</p><p class="text-sm font-bold mt-0.5">${escapeHtml(currentUser.member_code || '-')} &bull; ${escapeHtml(currentUser.email)}</p></div><div class="text-right">${statusBadge(currentUser.status)}</div></div></div><div class="flex flex-col gap-4"><div class="glass-panel rounded-3xl p-5 border border-white flex-1 flex flex-col justify-center"><div class="flex items-center justify-between mb-1"><span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Setoran</span><span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-arrow-down"></i></span></div><p class="text-2xl font-black text-emerald-600">${formatRupiah(totalIn)}</p></div><div class="glass-panel rounded-3xl p-5 border border-white flex-1 flex flex-col justify-center"><div class="flex items-center justify-between mb-1"><span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Pencairan</span><span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-arrow-up"></i></span></div><p class="text-2xl font-black text-rose-600">${formatRupiah(totalOut)}</p></div></div></div><div class="grid grid-cols-1 sm:grid-cols-3 gap-4"><button onclick="setTab('deposit')" class="btn-3d-orange text-white rounded-2xl p-4 font-bold text-sm flex items-center justify-center gap-2.5"><i class="fa-solid fa-circle-arrow-down text-lg"></i> Setor Tabungan</button><button onclick="setTab('withdraw')" class="btn-3d-blue text-white rounded-2xl p-4 font-bold text-sm flex items-center justify-center gap-2.5"><i class="fa-solid fa-circle-arrow-up text-lg"></i> Ajukan Pencairan</button><button onclick="setTab('pts_consent')" class="bg-white border border-slate-200 hover:border-dkorange-400 text-dkblue-900 rounded-2xl p-4 font-bold text-sm shadow-sm flex items-center justify-center gap-2.5 transition"><i class="fa-solid fa-hand-holding-heart text-lg text-dkorange-500"></i> Patungan Sosial (PTS)</button></div><div class="glass-panel rounded-3xl border border-white p-6"><div class="flex items-center justify-between mb-4"><h3 class="font-extrabold text-dkblue-900">5 Mutasi Terakhir</h3><button onclick="setTab('mutations')" class="text-xs font-bold text-dkorange-600 hover:underline">Lihat Semua &rarr;</button></div>${cacheTransactions.length === 0 ? `<p class="text-center text-sm text-slate-400 py-6">Belum ada transaksi.</p>` : `<div class="divide-y divide-slate-100">${cacheTransactions.slice(0, 5).map(t => `<div class="py-3 flex items-center justify-between gap-3"><div class="flex items-center gap-3 min-w-0"><div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${t.type === 'SETORAN' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}"><i class="fa-solid ${t.type === 'SETORAN' ? 'fa-arrow-down' : 'fa-arrow-up'} text-xs"></i></div><div class="min-w-0"><p class="text-sm font-bold text-slate-800 truncate">${escapeHtml(t.type)} — ${escapeHtml(t.notes || '-')}</p><p class="text-[11px] text-slate-400">${formatDate(t.created_at)}</p></div></div><div class="text-right shrink-0"><p class="text-sm font-extrabold ${t.type === 'SETORAN' ? 'text-emerald-600' : 'text-rose-600'}">${t.type === 'SETORAN' ? '+' : '-'}${formatRupiah(t.amount)}</p><div class="mt-0.5">${statusBadge(t.status)}</div></div></div>`).join('')}</div>`}</div>`;
     }
 
     function viewAnggotaDeposit() {
@@ -1362,12 +1599,12 @@
       const pendingReg = anggota.filter(u => u.status === 'PENDING').length;
       const pendingTrx = cacheTransactions.filter(t => t.status === 'PENDING').length;
       const pendingDel = anggota.filter(u => u.status === 'DELETION_REQUESTED').length;
-      return `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"><div class="card-3d-blue rounded-3xl p-5 text-white"><p class="text-xs font-bold text-blue-100 uppercase tracking-wider">Total Kas Kelolaan</p><p class="text-2xl font-black mt-2">${formatRupiah(totalKas)}</p></div><div onclick="setTab('approve_users')" class="glass-panel rounded-3xl p-5 border border-white cursor-pointer hover:border-dkorange-400 transition"><p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Daftar Pending</p><p class="text-3xl font-black text-dkorange-500 mt-1">${pendingReg}</p></div><div onclick="setTab('approve_deposits')" class="glass-panel rounded-3xl p-5 border border-white cursor-pointer hover:border-dkblue-400 transition"><p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Transaksi Pending</p><p class="text-3xl font-black text-dkblue-700 mt-1">${pendingTrx}</p></div><div onclick="setTab('approve_deletions')" class="glass-panel rounded-3xl p-5 border border-white cursor-pointer hover:border-rose-400 transition"><p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Ajuan Hapus Akun</p><p class="text-3xl font-black text-rose-600 mt-1">${pendingDel}</p></div></div><div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between"><h3 class="font-extrabold text-dkblue-900">Daftar Anggota & Saldo</h3><span class="text-xs font-bold text-slate-500">${anggota.length} Akun</span></div><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3">Anggota</th><th class="px-5 py-3 text-right">Saldo</th><th class="px-5 py-3 text-center">Status</th></tr></thead><tbody class="divide-y divide-slate-100">${anggota.map(u => `<tr class="hover:bg-slate-50"><td class="px-5 py-3 font-bold text-slate-800">${escapeHtml(u.full_name)}<div class="text-[11px] font-normal text-slate-400">${escapeHtml(u.email)} ${u.phone ? '&bull; ' + escapeHtml(u.phone) : ''}</div></td><td class="px-5 py-3 text-right font-extrabold text-dkblue-800">${formatRupiah(u.balance)}</td><td class="px-5 py-3 text-center">${statusBadge(u.status)}</td></tr>`).join('')}</tbody></table></div></div>`;
+      return `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"><div class="card-3d-blue rounded-3xl p-5 text-white"><p class="text-xs font-bold text-blue-100 uppercase tracking-wider">Total Kas Kelolaan</p><p class="text-2xl font-black mt-2">${formatRupiah(totalKas)}</p></div><div onclick="setTab('approve_users')" class="glass-panel rounded-3xl p-5 border border-white cursor-pointer hover:border-dkorange-400 transition"><p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Daftar Pending</p><p class="text-3xl font-black text-dkorange-500 mt-1">${pendingReg}</p></div><div onclick="setTab('approve_deposits')" class="glass-panel rounded-3xl p-5 border border-white cursor-pointer hover:border-dkblue-400 transition"><p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Transaksi Pending</p><p class="text-3xl font-black text-dkblue-700 mt-1">${pendingTrx}</p></div><div onclick="setTab('approve_deletions')" class="glass-panel rounded-3xl p-5 border border-white cursor-pointer hover:border-rose-400 transition"><p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Ajuan Hapus Akun</p><p class="text-3xl font-black text-rose-600 mt-1">${pendingDel}</p></div></div><div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between"><h3 class="font-extrabold text-dkblue-900">Daftar Anggota &amp; Saldo</h3><span class="text-xs font-bold text-slate-500">${anggota.length} Akun</span></div><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3">Anggota</th><th class="px-5 py-3 text-right">Saldo</th><th class="px-5 py-3 text-center">Status</th></tr></thead><tbody class="divide-y divide-slate-100">${anggota.map(u => `<tr class="hover:bg-slate-50"><td class="px-5 py-3 font-bold text-slate-800">${escapeHtml(u.full_name)} <span class="text-[10px] font-mono text-dkorange-600">${escapeHtml(u.member_code || '')}</span><div class="text-[11px] font-normal text-slate-400">${escapeHtml(u.email)} ${u.phone ? '&bull; ' + escapeHtml(u.phone) : ''}</div></td><td class="px-5 py-3 text-right font-extrabold text-dkblue-800">${formatRupiah(u.balance)}</td><td class="px-5 py-3 text-center">${statusBadge(u.status)}</td></tr>`).join('')}</tbody></table></div></div>`;
     }
 
     function viewAdminApproveUsers() {
       const list = cacheProfiles.filter(u => u.role === 'ANGGOTA');
-      return `<div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3.5">Nama</th><th class="px-5 py-3.5">Email / HP</th><th class="px-5 py-3.5 text-center">Status</th><th class="px-5 py-3.5 text-right">Aksi</th></tr></thead><tbody class="divide-y divide-slate-100">${list.map(u => `<tr class="hover:bg-slate-50"><td class="px-5 py-4 font-bold text-slate-900">${escapeHtml(u.full_name)}</td><td class="px-5 py-4 text-xs text-slate-600">${escapeHtml(u.email)}<br/>${escapeHtml(u.phone || '-')}</td><td class="px-5 py-4 text-center">${statusBadge(u.status)}</td><td class="px-5 py-4 text-right whitespace-nowrap">${u.status === 'PENDING' ? `<button onclick="adminUpdateUserStatus('${u.id}', 'ACTIVE')" class="px-3 py-1.5 btn-3d-orange text-white rounded-lg text-xs font-bold mr-1">Setujui</button><button onclick="adminUpdateUserStatus('${u.id}', 'REJECTED')" class="px-3 py-1.5 bg-rose-50 text-rose-700 rounded-lg text-xs font-bold">Tolak</button>` : `<span class="text-xs text-slate-400">Terkunci</span>`}</td></tr>`).join('')}</tbody></table></div></div>`;
+      return `<div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3.5">Nama</th><th class="px-5 py-3.5">Email / HP</th><th class="px-5 py-3.5 text-center">Status</th><th class="px-5 py-3.5 text-right">Aksi</th></tr></thead><tbody class="divide-y divide-slate-100">${list.map(u => `<tr class="hover:bg-slate-50"><td class="px-5 py-4 font-bold text-slate-900">${escapeHtml(u.full_name)}<div class="text-[10px] font-mono text-dkorange-600">${escapeHtml(u.member_code || '-')}</div></td><td class="px-5 py-4 text-xs text-slate-600">${escapeHtml(u.email)}<br/>${escapeHtml(u.phone || '-')}</td><td class="px-5 py-4 text-center">${statusBadge(u.status)}</td><td class="px-5 py-4 text-right whitespace-nowrap">${u.status === 'PENDING' ? `<button onclick="adminUpdateUserStatus('${u.id}', 'ACTIVE')" class="px-3 py-1.5 btn-3d-orange text-white rounded-lg text-xs font-bold mr-1">Setujui</button><button onclick="adminUpdateUserStatus('${u.id}', 'REJECTED')" class="px-3 py-1.5 bg-rose-50 text-rose-700 rounded-lg text-xs font-bold">Tolak</button>` : `<span class="text-xs text-slate-400">Terkunci</span>`}</td></tr>`).join('')}</tbody></table></div></div>`;
     }
 
     async function adminUpdateUserStatus(userId, newStatus) {
@@ -1535,7 +1772,7 @@
 
     function viewAuditMembers() {
       const list = cacheProfiles.filter(u => u.role === 'ANGGOTA');
-      return `<div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3.5">Anggota</th><th class="px-5 py-3.5 text-right">Saldo</th><th class="px-5 py-3.5 text-center">Status</th></tr></thead><tbody class="divide-y divide-slate-100">${list.map(u => `<tr class="hover:bg-slate-50"><td class="px-5 py-3.5 font-bold text-slate-800">${escapeHtml(u.full_name)}<div class="text-[11px] font-normal text-slate-400">${escapeHtml(u.email)} ${u.phone ? '&bull; ' + escapeHtml(u.phone) : ''}</div></td><td class="px-5 py-3.5 text-right font-extrabold text-dkblue-800">${formatRupiah(u.balance)}</td><td class="px-5 py-3.5 text-center">${statusBadge(u.status)}</td></tr>`).join('')}</tbody></table></div></div>`;
+      return `<div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3.5">Anggota</th><th class="px-5 py-3.5 text-right">Saldo</th><th class="px-5 py-3.5 text-center">Status</th></tr></thead><tbody class="divide-y divide-slate-100">${list.map(u => `<tr class="hover:bg-slate-50"><td class="px-5 py-3.5 font-bold text-slate-800">${escapeHtml(u.full_name)} <span class="text-[10px] font-mono text-dkorange-600">${escapeHtml(u.member_code || '')}</span><div class="text-[11px] font-normal text-slate-400">${escapeHtml(u.email)} ${u.phone ? '&bull; ' + escapeHtml(u.phone) : ''}</div></td><td class="px-5 py-3.5 text-right font-extrabold text-dkblue-800">${formatRupiah(u.balance)}</td><td class="px-5 py-3.5 text-center">${statusBadge(u.status)}</td></tr>`).join('')}</tbody></table></div></div>`;
     }
 
     function viewAllMutationsTable() {
