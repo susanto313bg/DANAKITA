@@ -1175,7 +1175,7 @@
         if (currentTab === 'dashboard') { title.textContent = 'Ringkasan Anggota'; sub.textContent = `Selamat datang kembali, ${currentUser.full_name}.`; c.innerHTML = viewAnggotaDashboard(); }
         else if (currentTab === 'deposit') { title.textContent = 'Setor Tabungan Baru'; sub.textContent = 'Setoran akan berstatus PENDING hingga disetujui ADMIN.'; c.innerHTML = viewAnggotaDeposit(); }
         else if (currentTab === 'withdraw') { title.textContent = 'Pengajuan Pencairan Dana'; sub.textContent = 'Ajukan penarikan dana ke rekening tujuan Anda.'; c.innerHTML = viewAnggotaWithdraw(); }
-        else if (currentTab === 'pts_consent') { title.textContent = 'Musyawarah Patungan Sosial (PTS)'; sub.textContent = 'Berikan persetujuan bersama untuk kegiatan sosial anggota.'; c.innerHTML = viewAnggotaPtsConsent(); }
+        else if (currentTab === 'pts_consent') { title.textContent = 'Patungan Sosial (PTS)'; sub.textContent = 'Berikan persetujuan bersama untuk kegiatan sosial anggota.'; c.innerHTML = viewAnggotaPtsConsent(); }
         else if (currentTab === 'mutations') { title.textContent = 'Monitoring Mutasi Saya'; sub.textContent = 'Riwayat lengkap setoran dan pencairan milik Anda.'; c.innerHTML = viewAnggotaMutations(); }
         else if (currentTab === 'delete_account') { title.textContent = 'Ajukan Hapus Akun'; sub.textContent = 'Penghapusan akun hanya diizinkan jika saldo tepat Rp 0.'; c.innerHTML = viewAnggotaDeleteAccount(); }
       } else if (currentUser.role === 'ADMIN') {
