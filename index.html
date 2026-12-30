@@ -632,6 +632,53 @@
     }
     setInterval(updateRealtimeClock, 1000);
 
+
+    const VAPID_PUBLIC_KEY = 'BPdFdI1Y_pFUnPyaWqHYwuEBl-4yiTK2Cr2x6bhXTJk_YcaOOvTjWTdihqzILnTK6DETG5xL2CtoupqJrlY8Bp0';
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const rawData = window.atob(base64);
+      const outputArray = new Uint8Array(rawData.length);
+      for (let i = 0; i < rawData.length; ++i) {
+        outputArray[i] = rawData.charCodeAt(i);
+      }
+      return outputArray;
+    }
+
+    async function enableBackgroundPush() {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+      if (!currentUser || !VAPID_PUBLIC_KEY || VAPID_PUBLIC_KEY.includes('GANTI_DENGAN')) return;
+
+      try {
+        const reg = await navigator.serviceWorker.register('./sw.js');
+        const permission = await Notification.requestPermission();
+        if (permission !== 'granted') return;
+
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+          sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+          });
+        }
+
+        const subJson = sub.toJSON();
+        const { error } = await sb
+          .from('push_subscriptions')
+          .upsert({
+            user_id: currentUser.id,
+            endpoint: subJson.endpoint,
+            p256dh: subJson.keys.p256dh,
+            auth: subJson.keys.auth
+          }, { onConflict: 'endpoint' });
+
+        if (error) console.error('Gagal simpan subscription:', error);
+      } catch (err) {
+        console.error('Gagal mengaktifkan Web Push:', err);
+      }
+    }
+
     async function requestBrowserNotifPermission() {
       if (!('Notification' in window)) return;
       if (Notification.permission === 'default') {
@@ -1081,6 +1128,7 @@
       resetIdleTimer();
       updateRealtimeClock();
       requestBrowserNotifPermission();
+      if (typeof enableBackgroundPush === 'function') enableBackgroundPush();
       showToast(`Selamat datang, ${profile.full_name}!`, 'success');
     }
 
