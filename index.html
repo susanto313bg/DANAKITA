@@ -427,6 +427,7 @@
     let cacheProfiles = [], cacheTransactions = [], cacheAuditLogs = [];
     let cacheDeductionProposals = [], cacheDeductionApprovals = [];
     let cacheAnnouncements = [];
+    let cachePhoneRequests = [];
     let annSubTab = 'active';
 
     function normalizePhoneId(phone) {
@@ -484,6 +485,34 @@
       renderSidebar();
       renderContent();
       showToast('Pesan ditandai sudah dibaca.', 'info');
+    }
+
+    function isMemberListSeen() {
+      if (!currentUser) return true;
+      const activeIds = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status !== 'DELETED').map(u => u.id).sort().join(',');
+      return localStorage.getItem(`danakita_member_list_seen_${currentUser.id}`) === activeIds;
+    }
+
+    function markMemberListSeen() {
+      if (!currentUser) return;
+      const activeIds = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status !== 'DELETED').map(u => u.id).sort().join(',');
+      localStorage.setItem(`danakita_member_list_seen_${currentUser.id}`, activeIds);
+    }
+
+    function getPendingPhoneApproveCountForUser() {
+      if (!currentUser) return 0;
+      const anggotaAktif = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE');
+      if (currentUser.role === 'ADMIN') {
+        return cachePhoneRequests.filter(r => r.status === 'PENDING').length;
+      }
+      if (currentUser.role === 'ANGGOTA') {
+        return cachePhoneRequests.filter(r => {
+          if (r.status !== 'PENDING' || r.user_id === currentUser.id) return false;
+          const approvedBy = Array.isArray(r.approved_by) ? r.approved_by : [];
+          return !approvedBy.includes(currentUser.id);
+        }).length;
+      }
+      return 0;
     }
 
     function getUnreadAnnCountForTopBadge() {
@@ -1208,6 +1237,16 @@
           pushNotif(`Pengumuman: ${payload.new.title}`, (payload.new.content || '').slice(0, 100), 'info');
           refreshAllData(false);
         })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'pengajuan_ganti_nomor' }, (payload) => {
+          if (payload.eventType === 'INSERT') {
+            if (currentUser?.role === 'ADMIN') {
+              pushNotif('Ajuan Ganti Nomor', `${payload.new.nama_anggota || 'Anggota'} mengajukan ganti nomor.`, 'warning');
+            } else if (currentUser?.role === 'ANGGOTA' && payload.new.user_id !== currentUser.id) {
+              pushNotif('Persetujuan Ganti Nomor', `${payload.new.nama_anggota || 'Anggota'} mengajukan ganti nomor ke ${payload.new.nomor_baru}. Mohon approve.`, 'info');
+            }
+          }
+          refreshAllData(false);
+        })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'audit_logs' }, () => refreshAllData(false))
         .subscribe((status) => {
           const ok = status === 'SUBSCRIBED';
@@ -1219,13 +1258,14 @@
     async function refreshAllData(notify = false) {
       if (!currentUser) return;
       if (currentUser.role === 'ANGGOTA') {
-        const [{ data: me }, { data: txs }, { data: props }, { data: apps }, { data: anns }, { data: dir }] = await Promise.all([
+        const [{ data: me }, { data: txs }, { data: props }, { data: apps }, { data: anns }, { data: dir }, phoneRes] = await Promise.all([
           sb.from('profiles').select('*').eq('id', currentUser.id).single(),
           sb.from('transactions').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false }),
           sb.from('deduction_proposals').select('*').order('created_at', { ascending: false }),
           sb.from('deduction_approvals').select('*').eq('user_id', currentUser.id),
           sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(20),
-          sb.rpc('get_member_directory')
+          sb.rpc('get_member_directory'),
+          sb.from('pengajuan_ganti_nomor').select('*').order('created_at', { ascending: false })
         ]);
         if (me) currentUser = me;
         const dirList = Array.isArray(dir) ? dir : [];
@@ -1234,19 +1274,22 @@
         cacheDeductionProposals = props || [];
         cacheDeductionApprovals = apps || [];
         cacheAnnouncements = anns || [];
+        cachePhoneRequests = phoneRes?.data || [];
       } else if (currentUser.role === 'ADMIN') {
-        const [{ data: profs }, { data: txs }, { data: props }, { data: apps }, { data: anns }] = await Promise.all([
+        const [{ data: profs }, { data: txs }, { data: props }, { data: apps }, { data: anns }, phoneRes] = await Promise.all([
           sb.from('profiles').select('*').order('full_name', { ascending: true }),
           sb.from('transactions').select('*').order('created_at', { ascending: false }),
           sb.from('deduction_proposals').select('*').order('created_at', { ascending: false }),
           sb.from('deduction_approvals').select('*'),
-          sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(20)
+          sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(20),
+          sb.from('pengajuan_ganti_nomor').select('*').order('created_at', { ascending: false })
         ]);
         cacheProfiles = profs || [];
         cacheTransactions = txs || [];
         cacheDeductionProposals = props || [];
         cacheDeductionApprovals = apps || [];
         cacheAnnouncements = anns || [];
+        cachePhoneRequests = phoneRes?.data || [];
         const me = cacheProfiles.find(p => p.id === currentUser.id);
         if (me) currentUser = me;
       } else {
@@ -1274,6 +1317,9 @@
 
     function setTab(tab) {
       currentTab = tab;
+      if (tab === 'member_list') {
+        markMemberListSeen();
+      }
       filterStatus = 'all';
       filterType = 'all';
       filterStartDate = '';
@@ -1314,7 +1360,10 @@
       const pendingMyTrx = cacheTransactions.filter(t => t.status === 'PENDING').length;
       const pendingPtsAdmin = cacheDeductionProposals.filter(p => p.status === 'PENDING').length;
       const pendingPtsMember = cacheDeductionApprovals.filter(a => a.user_id === currentUser.id && !a.approved).length;
-      const totalMembers = cacheProfiles.filter(u => u.role === 'ANGGOTA').length;
+      const activeMembersCount = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status !== 'DELETED').length;
+      const memberListBadge = isMemberListSeen() ? 0 : activeMembersCount;
+      const anggotaPurnaCount = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'DELETED').length;
+      const pendingPhoneBadge = getPendingPhoneApproveCountForUser();
 
       updateTopNotepadBadge();
 
@@ -1327,18 +1376,21 @@
           { id: 'withdraw', label: 'Ajukan Pencairan', icon: 'fa-circle-arrow-up' },
           { id: 'status_tracking', label: 'Status Pengajuan', icon: 'fa-hourglass-half', badge: pendingMyTrx },
           { id: 'pts_consent', label: 'Patungan Sosial (PTS)', icon: 'fa-hand-holding-heart', badge: pendingPtsMember },
+          { id: 'phone_change', label: 'Ganti Nomor & Approve', icon: 'fa-phone-flip', badge: pendingPhoneBadge },
           { id: 'mutations', label: 'Mutasi Saya', icon: 'fa-list-check' },
           { id: 'delete_account', label: 'Ajukan Hapus Akun', icon: 'fa-user-xmark' }
         ];
       } else if (currentUser.role === 'ADMIN') {
         nav = [
           { id: 'dashboard', label: 'Dashboard Admin', icon: 'fa-gauge-high' },
-          { id: 'member_list', label: 'Daftar Seluruh Anggota', icon: 'fa-address-book', badge: totalMembers },
+          { id: 'member_list', label: 'Daftar Seluruh Anggota', icon: 'fa-address-book', badge: memberListBadge },
           { id: 'approve_users', label: 'Approval Anggota', icon: 'fa-user-check', badge: pendingUsers },
           { id: 'approve_deposits', label: 'Approval Setoran', icon: 'fa-hand-holding-dollar', badge: pendingSetor },
           { id: 'approve_withdrawals', label: 'Proses Pencairan', icon: 'fa-money-bill-transfer', badge: pendingCair },
           { id: 'pts_manage', label: 'Patungan Sosial (PTS)', icon: 'fa-hand-holding-heart', badge: pendingPtsAdmin },
+          { id: 'approve_phone', label: 'Approval Ganti Nomor', icon: 'fa-phone-flip', badge: pendingPhoneBadge },
           { id: 'approve_deletions', label: 'Approval Hapus Akun', icon: 'fa-user-slash', badge: pendingDel },
+          { id: 'anggota_purna', label: 'Anggota Purna', icon: 'fa-box-archive', badge: 0 },
           { id: 'all_mutations', label: 'Semua Mutasi', icon: 'fa-receipt' }
         ];
       } else {
@@ -1382,6 +1434,7 @@
         else if (currentTab === 'withdraw') { title.textContent = 'Pengajuan Pencairan Dana'; sub.textContent = 'Ajukan penarikan dana ke rekening tujuan Anda.'; c.innerHTML = viewAnggotaWithdraw(); }
         else if (currentTab === 'status_tracking') { title.textContent = 'Status Pencairan & Penyetoran'; sub.textContent = 'Cek apakah pengajuan Anda masih PENDING atau sudah disetujui ADMIN agar tidak terjadi dobel.'; c.innerHTML = viewAnggotaStatusTracking(); }
         else if (currentTab === 'pts_consent') { title.textContent = 'Patungan Sosial'; sub.textContent = 'Menyetujui PTS akan otomatis memotong saldo Anda sesuai kesepakatan.'; c.innerHTML = viewAnggotaPtsConsent(); }
+        else if (currentTab === 'phone_change') { title.textContent = 'Ganti Nomor & Persetujuan'; sub.textContent = 'Ajukan perubahan nomor Anda atau klik Approve untuk perubahan nomor anggota lain.'; c.innerHTML = viewAnggotaPhoneChange(); }
         else if (currentTab === 'mutations') { title.textContent = 'Monitoring Mutasi Saya'; sub.textContent = 'Riwayat lengkap mutasi, transfer, setoran, dan pencairan milik Anda.'; c.innerHTML = viewAnggotaMutations(); }
         else if (currentTab === 'delete_account') { title.textContent = 'Ajukan Hapus Akun'; sub.textContent = 'Penghapusan akun hanya diizinkan jika saldo tepat Rp 0.'; c.innerHTML = viewAnggotaDeleteAccount(); }
       } else if (currentUser.role === 'ADMIN') {
@@ -1391,7 +1444,9 @@
         else if (currentTab === 'approve_deposits') { title.textContent = 'Approval Setoran Dana'; sub.textContent = 'Verifikasi setoran anggota.'; c.innerHTML = viewAdminApproveTransactions('SETORAN'); }
         else if (currentTab === 'approve_withdrawals') { title.textContent = 'Approval & Proses Pencairan'; sub.textContent = 'Verifikasi saldo anggota sebelum menyetujui pencairan.'; c.innerHTML = viewAdminApproveTransactions('PENCAIRAN'); }
         else if (currentTab === 'pts_manage') { title.textContent = 'Patungan Sosial (PTS)'; sub.textContent = 'Saldo otomatis terpotong saat masing-masing anggota menyetujui PTS.'; c.innerHTML = viewAdminPtsManage(); }
+        else if (currentTab === 'approve_phone') { title.textContent = 'Approval Ganti Nomor'; sub.textContent = 'Setujui perubahan nomor setelah disetujui (Approve) oleh seluruh anggota aktif.'; c.innerHTML = viewAdminApprovePhone(); }
         else if (currentTab === 'approve_deletions') { title.textContent = 'Approval Hapus Akun Anggota'; sub.textContent = 'Hanya anggota dengan saldo tepat Rp 0 yang dapat dihapus.'; c.innerHTML = viewAdminApproveDeletions(); }
+        else if (currentTab === 'anggota_purna') { title.textContent = 'Anggota Purna (Arsip)'; sub.textContent = 'Daftar arsip anggota yang telah disetujui keluar / dihapus dari keanggotaan aktif.'; c.innerHTML = viewAdminAnggotaPurna(); }
         else if (currentTab === 'all_mutations') { title.textContent = 'Monitoring Semua Mutasi'; sub.textContent = 'Seluruh catatan transaksi anggota.'; c.innerHTML = viewAllMutationsTable(); }
       } else {
         if (currentTab === 'dashboard') { title.textContent = 'Dashboard Pengawas (AUDIT)'; sub.textContent = 'Mode Read-Only penuh untuk transparansi dan pencegahan kecurangan.'; c.innerHTML = viewAuditDashboard(); }
@@ -1403,7 +1458,7 @@
 
     function viewAdminMemberList() {
       const anggota = cacheProfiles
-        .filter(u => u.role === 'ANGGOTA')
+        .filter(u => u.role === 'ANGGOTA' && u.status !== 'DELETED')
         .sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || ''), 'id'));
 
       const q = memberSearchQuery.trim().toLowerCase();
@@ -2013,7 +2068,7 @@
     }
 
     function viewAdminDashboard() {
-      const anggota = cacheProfiles.filter(u => u.role === 'ANGGOTA');
+      const anggota = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status !== 'DELETED');
       const totalKas = anggota.reduce((s, u) => s + Number(u.balance || 0), 0);
       const pendingReg = anggota.filter(u => u.status === 'PENDING').length;
       const pendingTrx = cacheTransactions.filter(t => t.status === 'PENDING').length;
@@ -2038,7 +2093,7 @@
     }
 
     function viewAdminApproveUsers() {
-      const list = cacheProfiles.filter(u => u.role === 'ANGGOTA');
+      const list = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status !== 'DELETED');
       return `
         <div class="glass-panel rounded-3xl border border-white overflow-hidden">
           <div class="px-5 py-3.5 border-b border-slate-100 bg-slate-50/70 text-xs text-slate-600">
@@ -2103,7 +2158,7 @@
     }
 
     function viewAdminApproveDeletions() {
-      const reqs = cacheProfiles.filter(u => u.role === 'ANGGOTA' && (u.status === 'DELETION_REQUESTED' || u.status === 'DELETED'));
+      const reqs = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'DELETION_REQUESTED');
       return `<div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3.5">Anggota</th><th class="px-5 py-3.5">Alasan</th><th class="px-5 py-3.5 text-right">Saldo</th><th class="px-5 py-3.5 text-center">Status</th><th class="px-5 py-3.5 text-right">Aksi</th></tr></thead><tbody class="divide-y divide-slate-100">${reqs.length === 0 ? `<tr><td colspan="5" class="text-center py-8 text-slate-400">Tidak ada pengajuan hapus akun.</td></tr>` : reqs.map(u => `<tr class="hover:bg-slate-50"><td class="px-5 py-4 font-bold text-slate-800">${escapeHtml(u.full_name)}</td><td class="px-5 py-4 text-xs text-slate-600">${escapeHtml(u.deletion_reason || '-')}</td><td class="px-5 py-4 text-right font-extrabold ${Number(u.balance) > 0 ? 'text-rose-600' : 'text-emerald-600'}">${formatRupiah(u.balance)}</td><td class="px-5 py-4 text-center">${statusBadge(u.status)}</td><td class="px-5 py-4 text-right whitespace-nowrap">${u.status === 'DELETION_REQUESTED' ? `<button onclick="adminUpdateUserStatus('${u.id}', 'DELETED', this)" ${Number(u.balance) > 0 ? 'disabled' : ''} class="px-3 py-1.5 bg-rose-600 disabled:bg-slate-300 text-white rounded-lg text-xs font-bold mr-1">Setujui Hapus</button><button onclick="adminUpdateUserStatus('${u.id}', 'ACTIVE', this)" class="px-3 py-1.5 bg-slate-100 text-slate-700 rounded-lg text-xs font-bold">Tolak</button>` : `<button disabled class="px-3 py-1.5 rounded-lg text-xs font-bold btn-approved-dim">Sudah Dihapus</button>`}</td></tr>`).join('')}</tbody></table></div></div>`;
     }
 
@@ -2210,6 +2265,246 @@
     function viewAllMutationsTable() {
       const list = getFilteredMutations(false);
       return `<div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="p-4 border-b border-slate-100 space-y-3"><div class="flex flex-wrap gap-2 justify-between items-center"><div class="flex flex-wrap gap-1.5">${['all', 'SETORAN', 'PENCAIRAN'].map(tp => `<button onclick="filterType='${tp}'; renderContent();" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${filterType === tp ? 'bg-dkorange-500 text-white' : 'bg-slate-100 text-slate-600'}">${tp === 'all' ? 'SEMUA TIPE' : tp}</button>`).join('')}</div><div class="flex flex-wrap gap-1.5 items-center">${['all', 'PENDING', 'APPROVED', 'REJECTED'].map(st => `<button onclick="filterStatus='${st}'; renderContent();" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${filterStatus === st ? 'bg-dkblue-700 text-white' : 'bg-slate-100 text-slate-600'}">${st === 'all' ? 'SEMUA STATUS' : st}</button>`).join('')}</div></div><div class="flex flex-wrap gap-2 justify-between items-center text-xs"><div class="flex flex-wrap items-center gap-2"><span class="font-bold text-slate-500 uppercase tracking-wider"><i class="fa-regular fa-calendar mr-1"></i>Periode:</span><input type="date" value="${filterStartDate}" onchange="filterStartDate=this.value; renderContent();" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 outline-none focus:ring-2 focus:ring-dkblue-600" /><span class="text-slate-400 font-bold">s/d</span><input type="date" value="${filterEndDate}" onchange="filterEndDate=this.value; renderContent();" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 outline-none focus:ring-2 focus:ring-dkblue-600" />${(filterStartDate || filterEndDate) ? `<button onclick="resetDateFilter()" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold transition"><i class="fa-solid fa-rotate-left mr-1"></i>Reset</button>` : ''}</div><div class="flex flex-wrap gap-1.5"><button onclick="printMutationsA4(false)" class="px-3.5 py-1.5 rounded-xl bg-dkblue-800 hover:bg-dkblue-900 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5"><i class="fa-solid fa-print"></i> Cetak A4</button><button onclick="exportMutationsXLS(false)" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5"><i class="fa-solid fa-file-excel"></i> Unduh XLS</button></div></div></div><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3">Tanggal</th><th class="px-5 py-3">Anggota</th><th class="px-5 py-3">Tipe</th><th class="px-5 py-3">Catatan</th><th class="px-5 py-3 text-right">Nominal</th><th class="px-5 py-3 text-center">Status</th></tr></thead><tbody class="divide-y divide-slate-100">${list.length === 0 ? `<tr><td colspan="6" class="text-center py-8 text-slate-400">Tidak ada data mutasi pada periode ini.</td></tr>` : list.map(t => `<tr class="hover:bg-slate-50"><td class="px-5 py-3 text-xs text-slate-500 whitespace-nowrap">${formatDate(t.created_at)}</td><td class="px-5 py-3 font-bold text-slate-800 whitespace-nowrap">${escapeHtml(getUserName(t.user_id))}</td><td class="px-5 py-3 font-bold ${t.type === 'SETORAN' ? 'text-emerald-700' : 'text-rose-700'}">${escapeHtml(t.type)}</td><td class="px-5 py-3 text-xs text-slate-600">${escapeHtml(cleanTransactionText(t.notes || '-'))}</td><td class="px-5 py-3 text-right font-extrabold ${t.type === 'SETORAN' ? 'text-emerald-600' : 'text-rose-600'}">${t.type === 'SETORAN' ? '+' : '-'}${formatRupiah(t.amount)}</td><td class="px-5 py-3 text-center">${statusBadge(t.status)}</td></tr>`).join('')}</tbody></table></div></div>`;
+    }
+
+
+    function viewAdminAnggotaPurna() {
+      const purna = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'DELETED');
+      return `
+        <div class="glass-panel rounded-3xl border border-white overflow-hidden">
+          <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
+            <div>
+              <h3 class="font-extrabold text-dkblue-900">Arsip Anggota Purna (${purna.length})</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Data anggota yang pengajuan hapus akunnya sudah disetujui.</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+                <tr>
+                  <th class="px-5 py-3.5 w-16 text-center">No</th>
+                  <th class="px-5 py-3.5">Nama Anggota</th>
+                  <th class="px-5 py-3.5">No. ID (HP Terakhir)</th>
+                  <th class="px-5 py-3.5">Alasan Keluar</th>
+                  <th class="px-5 py-3.5 text-center">Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${purna.length === 0 ? `<tr><td colspan="5" class="text-center py-8 text-slate-400">Belum ada data Anggota Purna.</td></tr>` : purna.map((u, idx) => `
+                  <tr class="hover:bg-slate-50">
+                    <td class="px-5 py-3.5 text-center font-bold text-slate-500">${idx + 1}</td>
+                    <td class="px-5 py-3.5 font-bold text-slate-800">${escapeHtml(u.full_name)}</td>
+                    <td class="px-5 py-3.5 font-mono text-slate-600">${escapeHtml(getMemberId(u))}</td>
+                    <td class="px-5 py-3.5 text-xs text-slate-600">${escapeHtml(u.deletion_reason || '-')}</td>
+                    <td class="px-5 py-3.5 text-center">${statusBadge(u.status)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function viewAnggotaPhoneChange() {
+      const myPhone = getMemberId(currentUser);
+      const anggotaAktif = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE');
+      const otherReqs = cachePhoneRequests.filter(r => r.status === 'PENDING' && r.user_id !== currentUser.id);
+      const myReqs = cachePhoneRequests.filter(r => r.user_id === currentUser.id);
+
+      return `
+        <div class="space-y-6">
+          ${otherReqs.length > 0 ? `
+            <div class="glass-panel rounded-3xl border border-amber-200 bg-amber-50/40 p-6 space-y-4">
+              <h3 class="font-extrabold text-dkblue-900 flex items-center gap-2">
+                <i class="fa-solid fa-bell text-dkorange-500"></i> Pemberitahuan Anggota Ganti Nomor
+              </h3>
+              <p class="text-xs text-slate-600">Klik tombol <strong>Approve</strong> untuk mengetahui &amp; menyetujui perubahan nomor anggota lain.</p>
+              <div class="space-y-3">
+                ${otherReqs.map(r => {
+                  const approvedBy = Array.isArray(r.approved_by) ? r.approved_by : [];
+                  const alreadyApproved = approvedBy.includes(currentUser.id);
+                  const totalOthers = Math.max(anggotaAktif.filter(u => u.id !== r.user_id).length, 1);
+                  return `
+                    <div class="p-4 rounded-2xl bg-white border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+                      <div>
+                        <p class="text-sm font-extrabold text-slate-900">${escapeHtml(r.nama_anggota)}</p>
+                        <p class="text-xs text-slate-600 mt-0.5">Mengubah nomor dari <strong class="font-mono text-rose-600">${escapeHtml(r.nomor_lama)}</strong> menjadi <strong class="font-mono text-emerald-700">${escapeHtml(r.nomor_baru)}</strong></p>
+                        <p class="text-[11px] text-slate-500 mt-0.5">Alasan: ${escapeHtml(r.alasan || '-')} &bull; Progres: <strong>${approvedBy.length}/${totalOthers} Anggota Approve</strong></p>
+                      </div>
+                      <div>
+                        ${alreadyApproved
+                          ? `<button disabled class="px-4 py-2 rounded-xl text-xs font-bold btn-approved-dim"><i class="fa-solid fa-check mr-1"></i>Sudah Approve</button>`
+                          : `<button onclick="approvePhoneChangeRequest('${r.id}', this)" class="px-4 py-2 btn-3d-orange text-white rounded-xl text-xs font-bold"><i class="fa-solid fa-thumbs-up mr-1"></i> Approve</button>`
+                        }
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="max-w-xl glass-panel rounded-3xl border border-white p-6 space-y-4">
+            <h3 class="font-extrabold text-dkblue-900 flex items-center gap-2"><i class="fa-solid fa-phone-flip text-dkorange-500"></i> Ajukan Ganti Nomor / No. ID</h3>
+            <p class="text-xs text-slate-500">Perubahan nomor memerlukan persetujuan (Approve) seluruh anggota aktif dan validasi akhir dari Admin.</p>
+            <form onsubmit="handleSubmitPhoneChange(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nomor Lama (Saat Ini)</label>
+                <input type="text" value="${escapeHtml(myPhone)}" disabled class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-600 font-mono font-bold text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nomor Baru (WA / HP)</label>
+                <input type="tel" id="phone-new" required placeholder="Contoh: 0812xxxxxxxx" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm font-mono font-bold bg-white outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Alasan Ganti Nomor</label>
+                <input type="text" id="phone-reason" required placeholder="Contoh: Nomor lama hilang / ganti kartu" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm bg-white outline-none" />
+              </div>
+              <button type="submit" class="w-full py-2.5 btn-3d-blue text-white font-bold rounded-xl text-sm"><i class="fa-solid fa-paper-plane mr-1"></i> Ajukan Ganti Nomor</button>
+            </form>
+          </div>
+
+          ${myReqs.length > 0 ? `
+            <div class="glass-panel rounded-3xl border border-white overflow-hidden">
+              <div class="px-5 py-3.5 border-b border-slate-100"><h3 class="font-extrabold text-dkblue-900 text-sm">Riwayat Pengajuan Saya</h3></div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-50 text-slate-500 uppercase"><tr><th class="px-5 py-3">Tanggal</th><th class="px-5 py-3">Nomor Lama &rarr; Baru</th><th class="px-5 py-3">Alasan</th><th class="px-5 py-3 text-center">Status</th></tr></thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${myReqs.map(r => `
+                      <tr>
+                        <td class="px-5 py-3 text-slate-500">${formatDate(r.created_at)}</td>
+                        <td class="px-5 py-3 font-mono font-bold">${escapeHtml(r.nomor_lama)} &rarr; <span class="text-emerald-700">${escapeHtml(r.nomor_baru)}</span></td>
+                        <td class="px-5 py-3 text-slate-600">${escapeHtml(r.alasan || '-')}</td>
+                        <td class="px-5 py-3 text-center">${statusBadge(r.status)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    async function handleSubmitPhoneChange(e) {
+      e.preventDefault();
+      const nomorLama = getMemberId(currentUser);
+      const nomorBaru = normalizePhoneId(document.getElementById('phone-new').value);
+      const alasan = document.getElementById('phone-reason').value.trim();
+      if (!nomorBaru) return showToast('Nomor baru wajib diisi dengan angka yang valid.', 'warning');
+      if (nomorBaru === normalizePhoneId(nomorLama)) return showToast('Nomor baru sama dengan nomor lama.', 'warning');
+
+      const { error } = await sb.from('pengajuan_ganti_nomor').insert({
+        user_id: currentUser.id,
+        nama_anggota: currentUser.full_name,
+        nomor_lama: nomorLama,
+        nomor_baru: nomorBaru,
+        alasan,
+        status: 'PENDING',
+        approved_by: []
+      });
+      if (error) return showToast('Gagal mengajukan ganti nomor: ' + error.message, 'error');
+      e.target.reset();
+      showToast('Pengajuan ganti nomor dikirim! Menunggu Approve anggota lain & Admin.', 'success');
+      refreshAllData(false);
+    }
+
+    async function approvePhoneChangeRequest(reqId, btnEl = null) {
+      const req = cachePhoneRequests.find(r => r.id === reqId);
+      if (!req) return;
+      const approvedBy = Array.isArray(req.approved_by) ? [...req.approved_by] : [];
+      if (approvedBy.includes(currentUser.id)) return;
+      approvedBy.push(currentUser.id);
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.classList.add('btn-approved-dim');
+        btnEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i>Proses...`;
+      }
+      const { error } = await sb.from('pengajuan_ganti_nomor').update({ approved_by: approvedBy }).eq('id', reqId);
+      if (error) {
+        if (btnEl) { btnEl.disabled = false; btnEl.classList.remove('btn-approved-dim'); btnEl.innerHTML = `<i class="fa-solid fa-thumbs-up mr-1"></i> Approve`; }
+        return showToast('Gagal approve: ' + error.message, 'error');
+      }
+      req.approved_by = approvedBy;
+      renderSidebar(); renderContent();
+      showToast('Terima kasih! Anda telah menyetujui perubahan nomor tersebut.', 'success');
+    }
+
+    function viewAdminApprovePhone() {
+      const anggotaAktif = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE');
+      return `
+        <div class="glass-panel rounded-3xl border border-white overflow-hidden">
+          <div class="p-4 sm:p-5 border-b border-slate-100">
+            <h3 class="font-extrabold text-dkblue-900">Approval Ganti Nomor Anggota (${cachePhoneRequests.length})</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Setelah seluruh anggota klik Approve, klik <strong>Setujui &amp; Update Nomor</strong> agar nomor anggota otomatis diperbarui.</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+                <tr>
+                  <th class="px-5 py-3.5">Anggota</th>
+                  <th class="px-5 py-3.5">Lama &rarr; Baru</th>
+                  <th class="px-5 py-3.5">Alasan</th>
+                  <th class="px-5 py-3.5 text-center">Progres Approve</th>
+                  <th class="px-5 py-3.5 text-center">Status</th>
+                  <th class="px-5 py-3.5 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${cachePhoneRequests.length === 0 ? `<tr><td colspan="6" class="text-center py-8 text-slate-400">Belum ada pengajuan ganti nomor.</td></tr>` : cachePhoneRequests.map(r => {
+                  const approvedBy = Array.isArray(r.approved_by) ? r.approved_by : [];
+                  const totalOthers = Math.max(anggotaAktif.filter(u => u.id !== r.user_id).length, 1);
+                  const allApproved = approvedBy.length >= totalOthers;
+                  return `
+                    <tr class="hover:bg-slate-50">
+                      <td class="px-5 py-3.5 font-bold text-slate-900">${escapeHtml(r.nama_anggota)}</td>
+                      <td class="px-5 py-3.5 font-mono text-xs"><span class="text-rose-600">${escapeHtml(r.nomor_lama)}</span> &rarr; <strong class="text-emerald-700">${escapeHtml(r.nomor_baru)}</strong></td>
+                      <td class="px-5 py-3.5 text-xs text-slate-600">${escapeHtml(r.alasan || '-')}</td>
+                      <td class="px-5 py-3.5 text-center text-xs font-bold ${allApproved ? 'text-emerald-700' : 'text-amber-600'}">${approvedBy.length}/${totalOthers} Setuju</td>
+                      <td class="px-5 py-3.5 text-center">${statusBadge(r.status)}</td>
+                      <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                        ${r.status === 'PENDING' ? `
+                          <button onclick="adminFinalizePhoneChange('${r.id}', 'APPROVED', this)" class="px-3 py-1.5 btn-3d-orange text-white rounded-lg text-xs font-bold mr-1">Setujui &amp; Update</button>
+                          <button onclick="adminFinalizePhoneChange('${r.id}', 'REJECTED', this)" class="px-3 py-1.5 bg-rose-50 text-rose-700 rounded-lg text-xs font-bold">Tolak</button>
+                        ` : `<button disabled class="px-3 py-1.5 rounded-lg text-xs font-bold btn-approved-dim">${escapeHtml(r.status)}</button>`}
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    async function adminFinalizePhoneChange(reqId, decision, btnEl = null) {
+      const req = cachePhoneRequests.find(r => r.id === reqId);
+      if (!req) return;
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.classList.add('btn-approved-dim');
+        btnEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i>Proses...`;
+      }
+      if (decision === 'APPROVED') {
+        const { error: errProf } = await sb.from('profiles')
+          .update({ phone: req.nomor_baru, member_code: req.nomor_baru })
+          .eq('id', req.user_id);
+        if (errProf) {
+          if (btnEl) { btnEl.disabled = false; btnEl.classList.remove('btn-approved-dim'); btnEl.innerText = 'Setujui & Update'; }
+          return showToast('Gagal update nomor profil: ' + errProf.message, 'error');
+        }
+      }
+      const { error } = await sb.from('pengajuan_ganti_nomor').update({ status: decision }).eq('id', reqId);
+      if (error) {
+        if (btnEl) { btnEl.disabled = false; btnEl.classList.remove('btn-approved-dim'); btnEl.innerText = 'Setujui & Update'; }
+        return showToast('Gagal update status pengajuan: ' + error.message, 'error');
+      }
+      showToast(decision === 'APPROVED' ? `Nomor ${req.nama_anggota} otomatis diperbarui menjadi ${req.nomor_baru}!` : 'Pengajuan ganti nomor ditolak.', 'success');
+      refreshAllData(false);
     }
 
     window.addEventListener('DOMContentLoaded', () => {
