@@ -425,6 +425,7 @@
     let pendingOtpEmail = '';
     let pendingRegProfile = null;
     let deferredInstallPrompt = null;
+    let isRefreshingData = false;
     let cacheProfiles = [], cacheTransactions = [], cacheAuditLogs = [];
     let cacheDeductionProposals = [], cacheDeductionApprovals = [];
     let cacheAnnouncements = [];
@@ -446,7 +447,6 @@
       return cleanPhone || cleanCode || profile.member_code || '-';
     }
 
-    // Hilangkan UUID/kode internal di tampilan riwayat & catatan
     function cleanTransactionText(text) {
       if (!text) return '-';
       return String(text)
@@ -506,7 +506,6 @@
 
     function getPendingPhoneApproveCountForUser() {
       if (!currentUser) return 0;
-      const anggotaAktif = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE');
       if (currentUser.role === 'ADMIN') {
         return cachePhoneRequests.filter(r => r.status === 'PENDING').length;
       }
@@ -839,7 +838,7 @@
       const full_name = formatUpperName(document.getElementById('reg-name').value);
       const rawPhone = document.getElementById('reg-phone').value.trim();
       const phone = normalizePhoneId(rawPhone) || rawPhone;
-      const member_code = phone; // No. ID = Nomor HP saat pendaftaran
+      const member_code = phone;
       const email = document.getElementById('reg-email').value.trim();
       const password = document.getElementById('reg-password').value;
       const passwordConfirm = document.getElementById('reg-password-confirm').value;
@@ -860,7 +859,7 @@
       document.getElementById('otp-email-display').textContent = email;
 
       if (data.session && data.user) {
-        await sb.from('profiles').insert({
+        const { error: insErr } = await sb.from('profiles').insert({
           id: data.user.id,
           full_name,
           email,
@@ -871,6 +870,9 @@
           balance: 0
         });
         await sb.auth.signOut();
+        if (insErr && !String(insErr.message || '').toLowerCase().includes('duplicate')) {
+          return showToast('Akun auth dibuat, namun profil gagal disimpan: ' + insErr.message, 'error');
+        }
         showToast(`Pendaftaran berhasil! No. ID Rekening Anda: ${member_code}. Tunggu persetujuan ADMIN.`, 'success');
         e.target.reset();
         switchAuthTab('login');
@@ -893,8 +895,9 @@
       btn.innerHTML = `<i class="fa-solid fa-shield-check"></i> Verifikasi &amp; Selesai`;
       if (error) return showToast('Kode OTP salah atau kedaluwarsa: ' + error.message, 'error');
 
+      let profileErr = null;
       if (data.user && pendingRegProfile) {
-        await sb.from('profiles').insert({
+        const { error: insErr } = await sb.from('profiles').insert({
           id: data.user.id,
           full_name: pendingRegProfile.full_name,
           email: pendingRegProfile.email,
@@ -904,13 +907,20 @@
           status: 'PENDING',
           balance: 0
         });
+        if (insErr && !String(insErr.message || '').toLowerCase().includes('duplicate')) {
+          profileErr = insErr.message;
+        }
       }
       await sb.auth.signOut();
       pendingOtpEmail = '';
       pendingRegProfile = null;
       e.target.reset();
       switchAuthTab('login');
-      showToast('OTP terverifikasi! Akun Anda menunggu persetujuan ADMIN.', 'success');
+      if (profileErr) {
+        showToast('OTP valid, namun simpan profil bermasalah: ' + profileErr, 'warning');
+      } else {
+        showToast('OTP terverifikasi! Akun Anda menunggu persetujuan ADMIN.', 'success');
+      }
     });
 
     async function resendOtp() {
@@ -1021,7 +1031,7 @@
       document.getElementById('app-view').classList.add('flex');
       renderSidebar();
       renderContent();
-      refreshAllData(false);
+      await refreshAllData(false);
       setupRealtime();
       resetIdleTimer();
       updateRealtimeClock();
@@ -1035,7 +1045,7 @@
 
       const today = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
       const titleText = isMemberOnly ? `LAPORAN MUTASI SAYA — ${escapeHtml(currentUser.full_name)}` : 'LAPORAN SEMUA MUTASI TRANSAKSI DANAKITA';
-      const periodText = getPeriodLabel();
+      const periodText = escapeHtml(getPeriodLabel());
 
       const rowsHtml = list.map((t, i) => {
         const bg = i % 2 === 0 ? '#FFFFFF' : '#EEF6FC';
@@ -1067,7 +1077,7 @@
         <body>
           <table>
             <tr><td colspan="${colSpan}" style="text-align:center; font-size:14pt; font-weight:bold; color:#003B73; padding:10px;">${titleText}</td></tr>
-            <tr><td colspan="${colSpan}" style="text-align:center; font-size:10pt; color:#475569; padding-bottom:10px;">Periode: ${periodText} | Tanggal Unduh: ${today}</td></tr>
+            <tr><td colspan="${colSpan}" style="text-align:center; font-size:10pt; color:#475569; padding-bottom:10px;">Periode: ${periodText} | Tanggal Unduh: ${escapeHtml(today)}</td></tr>
             <tr>
               <th style="width:45px;">NO</th>
               <th style="width:160px;">TANGGAL</th>
@@ -1101,7 +1111,7 @@
 
       const today = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
       const titleText = isMemberOnly ? `LAPORAN MUTASI SAYA — ${escapeHtml(currentUser.full_name)}` : 'LAPORAN MUTASI TRANSAKSI DANAKITA';
-      const periodText = getPeriodLabel();
+      const periodText = escapeHtml(getPeriodLabel());
 
       const totalSetor = list.filter(t => t.type === 'SETORAN' && t.status === 'APPROVED').reduce((s, t) => s + Number(t.amount), 0);
       const totalCair = list.filter(t => t.type === 'PENCAIRAN' && t.status === 'APPROVED').reduce((s, t) => s + Number(t.amount), 0);
@@ -1149,7 +1159,7 @@
         </head>
         <body>
           <div class="kop"><h1>DANA<span>KITA</span></h1><p>${titleText}</p></div>
-          <div class="meta"><div><strong>Periode:</strong> ${periodText}</div><div><strong>Tanggal Cetak:</strong> ${today}</div></div>
+          <div class="meta"><div><strong>Periode:</strong> ${periodText}</div><div><strong>Tanggal Cetak:</strong> ${escapeHtml(today)}</div></div>
           <table>
             <thead>
               <tr>
@@ -1182,7 +1192,6 @@
       win.document.close();
     }
 
-
     function exportMemberMutationsXLS(userId) {
       const member = cacheProfiles.find(p => p.id === userId);
       const memberName = member ? member.full_name : 'Anggota';
@@ -1212,7 +1221,7 @@
         <head><meta charset="UTF-8" /><style>table{border-collapse:collapse;font-family:Arial,sans-serif;font-size:11pt;}th{background:#003B73;color:#FFF;font-weight:bold;text-align:center;border:1px solid #00274d;padding:10px 12px;}</style></head>
         <body><table>
           <tr><td colspan="6" style="text-align:center;font-size:14pt;font-weight:bold;color:#003B73;padding:10px;">LAPORAN MUTASI — ${escapeHtml(memberName)} (${escapeHtml(memberId)})</td></tr>
-          <tr><td colspan="6" style="text-align:center;font-size:10pt;color:#475569;padding-bottom:10px;">Saldo Aktif: ${formatRupiah(member?.balance || 0)} | Tanggal Unduh: ${today}</td></tr>
+          <tr><td colspan="6" style="text-align:center;font-size:10pt;color:#475569;padding-bottom:10px;">Saldo Aktif: ${formatRupiah(member?.balance || 0)} | Tanggal Unduh: ${escapeHtml(today)}</td></tr>
           <tr><th>NO</th><th>TANGGAL</th><th>TIPE</th><th>CATATAN</th><th>NOMINAL</th><th>STATUS</th></tr>
           ${rowsHtml}
         </table></body></html>
@@ -1267,7 +1276,7 @@
           .summary{margin-top:14px;display:flex;justify-content:flex-end;} .summary table{width:320px;} .summary td{text-align:left;padding:6px 10px;} .summary td.val{text-align:right;font-weight:bold;}
         </style></head><body>
           <div class="kop"><h1>DANA<span>KITA</span></h1><p>LAPORAN MUTASI ANGGOTA — ${escapeHtml(memberName)} (${escapeHtml(memberId)})</p></div>
-          <div class="meta"><div><strong>Saldo Aktif:</strong> ${formatRupiah(member?.balance || 0)}</div><div><strong>Tanggal Cetak:</strong> ${today}</div></div>
+          <div class="meta"><div><strong>Saldo Aktif:</strong> ${formatRupiah(member?.balance || 0)}</div><div><strong>Tanggal Cetak:</strong> ${escapeHtml(today)}</div></div>
           <table><thead><tr><th>NO</th><th>TANGGAL</th><th>TIPE</th><th>CATATAN</th><th>NOMINAL</th><th>STATUS</th></tr></thead><tbody>${rowsHtml}</tbody></table>
           <div class="summary"><table>
             <tr><td style="background:#EEF6FC;">Total Setoran (Approved)</td><td class="val" style="color:#059669;">${formatRupiah(totalSetor)}</td></tr>
@@ -1305,13 +1314,14 @@
       if (realtimeChannel) sb.removeChannel(realtimeChannel);
       realtimeChannel = sb.channel('danakita-prod-rt')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, (payload) => {
-          if (currentUser?.role === 'ADMIN') {
+          if (!currentUser) return;
+          if (currentUser.role === 'ADMIN') {
             if (payload.eventType === 'INSERT') {
               pushNotif('Pendaftar Baru', `${payload.new.full_name || 'Anggota baru'} menunggu persetujuan.`, 'warning');
             } else if (payload.eventType === 'UPDATE' && payload.new.status === 'DELETION_REQUESTED' && payload.old?.status !== 'DELETION_REQUESTED') {
               pushNotif('Ajuan Hapus Akun', `${payload.new.full_name || 'Anggota'} mengajukan penghapusan akun.`, 'warning');
             }
-          } else if (currentUser?.role === 'ANGGOTA' && payload.new?.id === currentUser.id) {
+          } else if (currentUser.role === 'ANGGOTA' && payload.new?.id === currentUser.id) {
             if (payload.eventType === 'UPDATE' && payload.new.status !== payload.old?.status) {
               pushNotif('Status Akun Diperbarui', `Status akun Anda sekarang: ${payload.new.status}`, 'info');
             }
@@ -1319,9 +1329,10 @@
           refreshAllData(false);
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, (payload) => {
-          if (currentUser?.role === 'ADMIN' && payload.eventType === 'INSERT') {
+          if (!currentUser) return;
+          if (currentUser.role === 'ADMIN' && payload.eventType === 'INSERT') {
             pushNotif(`Pengajuan ${payload.new.type}`, `Nominal ${formatRupiah(payload.new.amount)} menunggu persetujuan.`, 'info');
-          } else if (currentUser?.role === 'ANGGOTA' && payload.new?.user_id === currentUser.id && payload.eventType === 'UPDATE') {
+          } else if (currentUser.role === 'ANGGOTA' && payload.new?.user_id === currentUser.id && payload.eventType === 'UPDATE') {
             if (payload.new.status !== payload.old?.status) {
               const ok = payload.new.status === 'APPROVED';
               pushNotif(`${payload.new.type} ${payload.new.status}`, `Nominal ${formatRupiah(payload.new.amount)} telah ${ok ? 'DISETUJUI' : 'DITOLAK'}.`, ok ? 'success' : 'error');
@@ -1330,92 +1341,104 @@
           refreshAllData(false);
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'deduction_proposals' }, (payload) => {
-          if (currentUser?.role === 'ANGGOTA' && payload.eventType === 'INSERT') {
+          if (!currentUser) return;
+          if (currentUser.role === 'ANGGOTA' && payload.eventType === 'INSERT') {
             pushNotif('Usulan PTS Baru', `${payload.new.title} (${formatRupiah(payload.new.amount)}) menunggu persetujuan Anda.`, 'info');
           }
           refreshAllData(false);
         })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'deduction_approvals' }, () => refreshAllData(false))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'deduction_approvals' }, () => { if (currentUser) refreshAllData(false); })
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'announcements' }, (payload) => {
+          if (!currentUser) return;
           pushNotif(`Pengumuman: ${payload.new.title}`, (payload.new.content || '').slice(0, 100), 'info');
           refreshAllData(false);
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'pengajuan_ganti_nomor' }, (payload) => {
+          if (!currentUser) return;
           if (payload.eventType === 'INSERT') {
-            if (currentUser?.role === 'ADMIN') {
+            if (currentUser.role === 'ADMIN') {
               pushNotif('Ajuan Ganti Nomor', `${payload.new.nama_anggota || 'Anggota'} mengajukan ganti nomor.`, 'warning');
-            } else if (currentUser?.role === 'ANGGOTA' && payload.new.user_id !== currentUser.id) {
+            } else if (currentUser.role === 'ANGGOTA' && payload.new.user_id !== currentUser.id) {
               pushNotif('Persetujuan Ganti Nomor', `${payload.new.nama_anggota || 'Anggota'} mengajukan ganti nomor ke ${payload.new.nomor_baru}. Mohon approve.`, 'info');
             }
           }
           refreshAllData(false);
         })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'audit_logs' }, () => refreshAllData(false))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'audit_logs' }, () => { if (currentUser) refreshAllData(false); })
         .subscribe((status) => {
           const ok = status === 'SUBSCRIBED';
-          document.getElementById('rt-text').textContent = ok ? 'Realtime Aktif' : 'Menghubungkan...';
-          document.getElementById('rt-dot').className = `w-2 h-2 rounded-full ${ok ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`;
+          const rtText = document.getElementById('rt-text');
+          const rtDot = document.getElementById('rt-dot');
+          if (rtText) rtText.textContent = ok ? 'Realtime Aktif' : 'Menghubungkan...';
+          if (rtDot) rtDot.className = `w-2 h-2 rounded-full ${ok ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`;
         });
     }
 
     async function refreshAllData(notify = false) {
-      if (!currentUser) return;
-      if (currentUser.role === 'ANGGOTA') {
-        const [{ data: me }, { data: txs }, { data: props }, { data: apps }, { data: anns }, { data: dir }, phoneRes] = await Promise.all([
-          sb.from('profiles').select('*').eq('id', currentUser.id).single(),
-          sb.from('transactions').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false }),
-          sb.from('deduction_proposals').select('*').order('created_at', { ascending: false }),
-          sb.from('deduction_approvals').select('*').eq('user_id', currentUser.id),
-          sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(20),
-          sb.rpc('get_member_directory'),
-          sb.from('pengajuan_ganti_nomor').select('*').order('created_at', { ascending: false })
-        ]);
-        if (me) currentUser = me;
-        const dirList = Array.isArray(dir) ? dir : [];
-        cacheProfiles = dirList.length > 0 ? dirList : (me ? [me] : []);
-        cacheTransactions = txs || [];
-        cacheDeductionProposals = props || [];
-        cacheDeductionApprovals = apps || [];
-        cacheAnnouncements = anns || [];
-        cachePhoneRequests = phoneRes?.data || [];
-      } else if (currentUser.role === 'ADMIN') {
-        const [{ data: profs }, { data: txs }, { data: props }, { data: apps }, { data: anns }, phoneRes] = await Promise.all([
-          sb.from('profiles').select('*').order('full_name', { ascending: true }),
-          sb.from('transactions').select('*').order('created_at', { ascending: false }),
-          sb.from('deduction_proposals').select('*').order('created_at', { ascending: false }),
-          sb.from('deduction_approvals').select('*'),
-          sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(20),
-          sb.from('pengajuan_ganti_nomor').select('*').order('created_at', { ascending: false })
-        ]);
-        cacheProfiles = profs || [];
-        cacheTransactions = txs || [];
-        cacheDeductionProposals = props || [];
-        cacheDeductionApprovals = apps || [];
-        cacheAnnouncements = anns || [];
-        cachePhoneRequests = phoneRes?.data || [];
-        const me = cacheProfiles.find(p => p.id === currentUser.id);
-        if (me) currentUser = me;
-      } else {
-        const [{ data: profs }, { data: txs }, { data: logs }, { data: props }, { data: apps }, { data: anns }] = await Promise.all([
-          sb.from('profiles').select('*').order('full_name', { ascending: true }),
-          sb.from('transactions').select('*').order('created_at', { ascending: false }),
-          sb.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(150),
-          sb.from('deduction_proposals').select('*').order('created_at', { ascending: false }),
-          sb.from('deduction_approvals').select('*'),
-          sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(20)
-        ]);
-        cacheProfiles = profs || [];
-        cacheTransactions = txs || [];
-        cacheAuditLogs = logs || [];
-        cacheDeductionProposals = props || [];
-        cacheDeductionApprovals = apps || [];
-        cacheAnnouncements = anns || [];
-        const me = cacheProfiles.find(p => p.id === currentUser.id);
-        if (me) currentUser = me;
+      if (!currentUser || isRefreshingData) return;
+      isRefreshingData = true;
+      try {
+        if (currentUser.role === 'ANGGOTA') {
+          const [{ data: me }, { data: txs }, { data: props }, { data: apps }, { data: anns }, { data: dir }, phoneRes] = await Promise.all([
+            sb.from('profiles').select('*').eq('id', currentUser.id).single(),
+            sb.from('transactions').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false }),
+            sb.from('deduction_proposals').select('*').order('created_at', { ascending: false }),
+            sb.from('deduction_approvals').select('*').eq('user_id', currentUser.id),
+            sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(20),
+            sb.rpc('get_member_directory'),
+            sb.from('pengajuan_ganti_nomor').select('*').order('created_at', { ascending: false })
+          ]);
+          if (me) currentUser = me;
+          const dirList = Array.isArray(dir) ? dir : [];
+          cacheProfiles = dirList.length > 0 ? dirList : (me ? [me] : []);
+          cacheTransactions = txs || [];
+          cacheDeductionProposals = props || [];
+          cacheDeductionApprovals = apps || [];
+          cacheAnnouncements = anns || [];
+          cachePhoneRequests = phoneRes?.data || [];
+        } else if (currentUser.role === 'ADMIN') {
+          const [{ data: profs }, { data: txs }, { data: props }, { data: apps }, { data: anns }, phoneRes] = await Promise.all([
+            sb.from('profiles').select('*').order('full_name', { ascending: true }),
+            sb.from('transactions').select('*').order('created_at', { ascending: false }),
+            sb.from('deduction_proposals').select('*').order('created_at', { ascending: false }),
+            sb.from('deduction_approvals').select('*'),
+            sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(20),
+            sb.from('pengajuan_ganti_nomor').select('*').order('created_at', { ascending: false })
+          ]);
+          cacheProfiles = profs || [];
+          cacheTransactions = txs || [];
+          cacheDeductionProposals = props || [];
+          cacheDeductionApprovals = apps || [];
+          cacheAnnouncements = anns || [];
+          cachePhoneRequests = phoneRes?.data || [];
+          const me = cacheProfiles.find(p => p.id === currentUser.id);
+          if (me) currentUser = me;
+        } else {
+          const [{ data: profs }, { data: txs }, { data: logs }, { data: props }, { data: apps }, { data: anns }, phoneRes] = await Promise.all([
+            sb.from('profiles').select('*').order('full_name', { ascending: true }),
+            sb.from('transactions').select('*').order('created_at', { ascending: false }),
+            sb.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(150),
+            sb.from('deduction_proposals').select('*').order('created_at', { ascending: false }),
+            sb.from('deduction_approvals').select('*'),
+            sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(20),
+            sb.from('pengajuan_ganti_nomor').select('*').order('created_at', { ascending: false })
+          ]);
+          cacheProfiles = profs || [];
+          cacheTransactions = txs || [];
+          cacheAuditLogs = logs || [];
+          cacheDeductionProposals = props || [];
+          cacheDeductionApprovals = apps || [];
+          cacheAnnouncements = anns || [];
+          cachePhoneRequests = phoneRes?.data || [];
+          const me = cacheProfiles.find(p => p.id === currentUser.id);
+          if (me) currentUser = me;
+        }
+        renderSidebar();
+        renderContent();
+        if (notify) showToast('Data diperbarui.', 'info');
+      } finally {
+        isRefreshingData = false;
       }
-      renderSidebar();
-      renderContent();
-      if (notify) showToast('Data diperbarui.', 'info');
     }
 
     function setTab(tab) {
@@ -1439,6 +1462,7 @@
     const getUserName = (id) => cacheProfiles.find(p => p.id === id)?.full_name || 'Pengguna';
 
     function renderSidebar() {
+      if (!currentUser) return;
       const avatarEl = document.getElementById('sidebar-avatar');
       if (currentUser.avatar_url) {
         avatarEl.innerHTML = `<img src="${escapeHtml(currentUser.avatar_url)}" alt="Foto" class="w-full h-full object-cover rounded-xl" />`;
@@ -1465,7 +1489,6 @@
       const pendingPtsMember = cacheDeductionApprovals.filter(a => a.user_id === currentUser.id && !a.approved).length;
       const activeMembersCount = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE').length;
       const memberListBadge = isMemberListSeen() ? 0 : activeMembersCount;
-      const anggotaPurnaCount = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'DELETED').length;
       const pendingPhoneBadge = getPendingPhoneApproveCountForUser();
 
       updateTopNotepadBadge();
@@ -1514,6 +1537,7 @@
     }
 
     function renderContent() {
+      if (!currentUser) return;
       const c = document.getElementById('main-content'), title = document.getElementById('page-title'), sub = document.getElementById('page-subtitle');
       if (currentTab === 'settings') {
         title.textContent = 'Pengaturan Profil & Tema';
@@ -2093,7 +2117,7 @@
     }
 
     function viewAnggotaDeposit() {
-      return `<div class="max-w-xl glass-panel rounded-3xl border border-white p-6 sm:p-8"><form onsubmit="handleAnggotaDeposit(event)" class="space-y-5"><div><label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Nominal Setoran (Rp)</label><input type="text" inputmode="numeric" id="dep-amount" required oninput="formatRupiahInput(this)" placeholder="Contoh: 250.000" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-lg font-extrabold outline-none bg-white" /><div class="flex flex-wrap gap-2 mt-2.5">${[50000, 100000, 250000, 500000, 1000000].map(n => `<button type="button" onclick="document.getElementById('dep-amount').value='${formatNumberDot(n)}'" class="px-3 py-1 rounded-lg bg-dkblue-50 hover:bg-dkblue-100 text-dkblue-700 text-xs font-bold transition">${formatRupiah(n)}</button>`).join('')}</div></div><div><label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Catatan / Metode</label><textarea id="dep-notes" rows="2" placeholder="Contoh: Transfer BRI - Tabungan minggu ini" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm bg-white outline-none"></textarea></div><button type="submit" class="w-full py-3 btn-3d-orange text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2"><i class="fa-solid fa-paper-plane"></i> Submit Setoran (PENDING)</button></form></div>`;
+      return `<div class="max-w-xl glass-panel rounded-3xl border border-white p-6 sm:p-8"><form onsubmit="handleAnggotaDeposit(event)" class="space-y-5"><div><label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Nominal Setoran (Rp)</label><input type="text" inputmode="numeric" id="dep-amount" required oninput="formatRupiahInput(this)" placeholder="Contoh: 250.000" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-lg font-extrabold outline-none bg-white" /><div class="flex flex-wrap gap-2 mt-2.5">${[50000, 100000, 250000, 500000, 1000000].map(n => `<button type="button" onclick="const i=document.getElementById('dep-amount'); i.value='${formatNumberDot(n)}'; formatRupiahInput(i);" class="px-3 py-1 rounded-lg bg-dkblue-50 hover:bg-dkblue-100 text-dkblue-700 text-xs font-bold transition">${formatRupiah(n)}</button>`).join('')}</div></div><div><label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Catatan / Metode</label><textarea id="dep-notes" rows="2" placeholder="Contoh: Transfer BRI - Tabungan minggu ini" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm bg-white outline-none"></textarea></div><button type="submit" class="w-full py-3 btn-3d-orange text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2"><i class="fa-solid fa-paper-plane"></i> Submit Setoran (PENDING)</button></form></div>`;
     }
 
     async function handleAnggotaDeposit(e) {
@@ -2249,8 +2273,8 @@
                       <td class="px-5 py-4 text-center">${statusBadge(u.status)}</td>
                       <td class="px-5 py-4 text-right whitespace-nowrap">
                         <button onclick="openReviewMemberModal('${u.id}')" class="px-3 py-1.5 bg-dkblue-50 hover:bg-dkblue-100 text-dkblue-800 rounded-lg text-xs font-bold mr-1"><i class="fa-solid fa-eye mr-1"></i>Tinjau</button>
-                        <button onclick="adminUpdateUserStatus('${u.id}', 'ACTIVE', this)" class="px-3 py-1.5 btn-3d-orange text-white rounded-lg text-xs font-bold mr-1">Approve</button>
-                        <button onclick="adminUpdateUserStatus('${u.id}', 'REJECTED', this)" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-xs font-bold">Reject</button>
+                        <button data-orig-label="Approve" onclick="adminUpdateUserStatus('${u.id}', 'ACTIVE', this)" class="px-3 py-1.5 btn-3d-orange text-white rounded-lg text-xs font-bold mr-1">Approve</button>
+                        <button data-orig-label="Reject" onclick="adminUpdateUserStatus('${u.id}', 'REJECTED', this)" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-xs font-bold">Reject</button>
                       </td>
                     </tr>
                   `).join('')}
@@ -2276,7 +2300,7 @@
                         <td class="px-5 py-3 text-slate-500"><span class="font-mono">${escapeHtml(getMemberId(u))}</span> &bull; ${escapeHtml(u.email)}</td>
                         <td class="px-5 py-3 text-center">${statusBadge(u.status)}</td>
                         <td class="px-5 py-3 text-right">
-                          <button onclick="adminUpdateUserStatus('${u.id}', 'ACTIVE', this)" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-[11px] font-bold">Approve Ulang</button>
+                          <button data-orig-label="Approve Ulang" onclick="adminUpdateUserStatus('${u.id}', 'ACTIVE', this)" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-[11px] font-bold">Approve Ulang</button>
                         </td>
                       </tr>
                     `).join('')}
@@ -2320,6 +2344,7 @@
     }
 
     async function adminUpdateUserStatus(userId, newStatus, btnEl = null) {
+      const origLabel = btnEl?.getAttribute('data-orig-label') || btnEl?.innerText || 'Proses';
       if (btnEl) {
         btnEl.disabled = true;
         btnEl.classList.add('btn-approved-dim');
@@ -2330,7 +2355,7 @@
         if (btnEl) {
           btnEl.disabled = false;
           btnEl.classList.remove('btn-approved-dim');
-          btnEl.innerText = 'Setujui';
+          btnEl.textContent = origLabel;
         }
         return showToast(error.message, 'error');
       }
@@ -2364,12 +2389,12 @@
       if (item) item.status = decision;
       renderSidebar(); renderContent();
       showToast(`Transaksi telah ${decision}.`, 'success');
-      refreshAllData(false);
+      await refreshAllData(false);
     }
 
     function viewAdminApproveDeletions() {
       const reqs = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'DELETION_REQUESTED');
-      return `<div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3.5">Anggota</th><th class="px-5 py-3.5">Alasan</th><th class="px-5 py-3.5 text-right">Saldo</th><th class="px-5 py-3.5 text-center">Status</th><th class="px-5 py-3.5 text-right">Aksi</th></tr></thead><tbody class="divide-y divide-slate-100">${reqs.length === 0 ? `<tr><td colspan="5" class="text-center py-8 text-slate-400">Tidak ada pengajuan hapus akun.</td></tr>` : reqs.map(u => `<tr class="hover:bg-slate-50"><td class="px-5 py-4 font-bold text-slate-800">${escapeHtml(u.full_name)}</td><td class="px-5 py-4 text-xs text-slate-600">${escapeHtml(u.deletion_reason || '-')}</td><td class="px-5 py-4 text-right font-extrabold ${Number(u.balance) > 0 ? 'text-rose-600' : 'text-emerald-600'}">${formatRupiah(u.balance)}</td><td class="px-5 py-4 text-center">${statusBadge(u.status)}</td><td class="px-5 py-4 text-right whitespace-nowrap">${u.status === 'DELETION_REQUESTED' ? `<button onclick="adminUpdateUserStatus('${u.id}', 'DELETED', this)" ${Number(u.balance) > 0 ? 'disabled' : ''} class="px-3 py-1.5 bg-rose-600 disabled:bg-slate-300 text-white rounded-lg text-xs font-bold mr-1">Setujui Hapus</button><button onclick="adminUpdateUserStatus('${u.id}', 'ACTIVE', this)" class="px-3 py-1.5 bg-slate-100 text-slate-700 rounded-lg text-xs font-bold">Tolak</button>` : `<button disabled class="px-3 py-1.5 rounded-lg text-xs font-bold btn-approved-dim">Sudah Dihapus</button>`}</td></tr>`).join('')}</tbody></table></div></div>`;
+      return `<div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3.5">Anggota</th><th class="px-5 py-3.5">Alasan</th><th class="px-5 py-3.5 text-right">Saldo</th><th class="px-5 py-3.5 text-center">Status</th><th class="px-5 py-3.5 text-right">Aksi</th></tr></thead><tbody class="divide-y divide-slate-100">${reqs.length === 0 ? `<tr><td colspan="5" class="text-center py-8 text-slate-400">Tidak ada pengajuan hapus akun.</td></tr>` : reqs.map(u => `<tr class="hover:bg-slate-50"><td class="px-5 py-4 font-bold text-slate-800">${escapeHtml(u.full_name)}</td><td class="px-5 py-4 text-xs text-slate-600">${escapeHtml(u.deletion_reason || '-')}</td><td class="px-5 py-4 text-right font-extrabold ${Number(u.balance) > 0 ? 'text-rose-600' : 'text-emerald-600'}">${formatRupiah(u.balance)}</td><td class="px-5 py-4 text-center">${statusBadge(u.status)}</td><td class="px-5 py-4 text-right whitespace-nowrap">${u.status === 'DELETION_REQUESTED' ? `<button data-orig-label="Setujui Hapus" onclick="adminUpdateUserStatus('${u.id}', 'DELETED', this)" ${Number(u.balance) > 0 ? 'disabled' : ''} class="px-3 py-1.5 bg-rose-600 disabled:bg-slate-300 text-white rounded-lg text-xs font-bold mr-1">Setujui Hapus</button><button data-orig-label="Tolak" onclick="adminUpdateUserStatus('${u.id}', 'ACTIVE', this)" class="px-3 py-1.5 bg-slate-100 text-slate-700 rounded-lg text-xs font-bold">Tolak</button>` : `<button disabled class="px-3 py-1.5 rounded-lg text-xs font-bold btn-approved-dim">Sudah Dihapus</button>`}</td></tr>`).join('')}</tbody></table></div></div>`;
     }
 
     function viewAdminPtsManage() {
@@ -2476,7 +2501,6 @@
       const list = getFilteredMutations(false);
       return `<div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="p-4 border-b border-slate-100 space-y-3"><div class="flex flex-wrap gap-2 justify-between items-center"><div class="flex flex-wrap gap-1.5">${['all', 'SETORAN', 'PENCAIRAN'].map(tp => `<button onclick="filterType='${tp}'; renderContent();" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${filterType === tp ? 'bg-dkorange-500 text-white' : 'bg-slate-100 text-slate-600'}">${tp === 'all' ? 'SEMUA TIPE' : tp}</button>`).join('')}</div><div class="flex flex-wrap gap-1.5 items-center">${['all', 'PENDING', 'APPROVED', 'REJECTED'].map(st => `<button onclick="filterStatus='${st}'; renderContent();" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${filterStatus === st ? 'bg-dkblue-700 text-white' : 'bg-slate-100 text-slate-600'}">${st === 'all' ? 'SEMUA STATUS' : st}</button>`).join('')}</div></div><div class="flex flex-wrap gap-2 justify-between items-center text-xs"><div class="flex flex-wrap items-center gap-2"><span class="font-bold text-slate-500 uppercase tracking-wider"><i class="fa-regular fa-calendar mr-1"></i>Periode:</span><input type="date" value="${filterStartDate}" onchange="filterStartDate=this.value; renderContent();" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 outline-none focus:ring-2 focus:ring-dkblue-600" /><span class="text-slate-400 font-bold">s/d</span><input type="date" value="${filterEndDate}" onchange="filterEndDate=this.value; renderContent();" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 outline-none focus:ring-2 focus:ring-dkblue-600" />${(filterStartDate || filterEndDate) ? `<button onclick="resetDateFilter()" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold transition"><i class="fa-solid fa-rotate-left mr-1"></i>Reset</button>` : ''}</div><div class="flex flex-wrap gap-1.5"><button onclick="printMutationsA4(false)" class="px-3.5 py-1.5 rounded-xl bg-dkblue-800 hover:bg-dkblue-900 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5"><i class="fa-solid fa-print"></i> Cetak A4</button><button onclick="exportMutationsXLS(false)" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5"><i class="fa-solid fa-file-excel"></i> Unduh XLS</button></div></div></div><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3">Tanggal</th><th class="px-5 py-3">Anggota</th><th class="px-5 py-3">Tipe</th><th class="px-5 py-3">Catatan</th><th class="px-5 py-3 text-right">Nominal</th><th class="px-5 py-3 text-center">Status</th></tr></thead><tbody class="divide-y divide-slate-100">${list.length === 0 ? `<tr><td colspan="6" class="text-center py-8 text-slate-400">Tidak ada data mutasi pada periode ini.</td></tr>` : list.map(t => `<tr class="hover:bg-slate-50"><td class="px-5 py-3 text-xs text-slate-500 whitespace-nowrap">${formatDate(t.created_at)}</td><td class="px-5 py-3 font-bold text-slate-800 whitespace-nowrap">${escapeHtml(getUserName(t.user_id))}</td><td class="px-5 py-3 font-bold ${t.type === 'SETORAN' ? 'text-emerald-700' : 'text-rose-700'}">${escapeHtml(t.type)}</td><td class="px-5 py-3 text-xs text-slate-600">${escapeHtml(cleanTransactionText(t.notes || '-'))}</td><td class="px-5 py-3 text-right font-extrabold ${t.type === 'SETORAN' ? 'text-emerald-600' : 'text-rose-600'}">${t.type === 'SETORAN' ? '+' : '-'}${formatRupiah(t.amount)}</td><td class="px-5 py-3 text-center">${statusBadge(t.status)}</td></tr>`).join('')}</tbody></table></div></div>`;
     }
-
 
     function viewAdminAnggotaPurna() {
       const purna = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'DELETED');
@@ -2714,7 +2738,7 @@
         return showToast('Gagal update status pengajuan: ' + error.message, 'error');
       }
       showToast(decision === 'APPROVED' ? `Nomor ${req.nama_anggota} otomatis diperbarui menjadi ${req.nomor_baru}!` : 'Pengajuan ganti nomor ditolak.', 'success');
-      refreshAllData(false);
+      await refreshAllData(false);
     }
 
     window.addEventListener('DOMContentLoaded', () => {
