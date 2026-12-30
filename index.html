@@ -2829,4 +2829,2835 @@
     });
   </script>
 </body>
+</html><!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DANAKITA — Simpanan Aman & Transparan</title>
+  <meta name="theme-color" content="#003B73" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./192_.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            dkblue: {
+              50: '#eef6fc',
+              100: '#d7eaf8',
+              200: '#b3d6f2',
+              300: '#7ebae8',
+              400: '#4296dc',
+              500: '#1f77c5',
+              600: '#0d5ca8',
+              700: '#00529C',
+              800: '#003B73',
+              900: '#00274d'
+            },
+            dkorange: {
+              50: '#fff4ed',
+              100: '#ffe6d5',
+              200: '#feccaa',
+              300: '#fdab74',
+              400: '#fb8a3c',
+              500: '#F37021',
+              600: '#dc5512',
+              700: '#b63f0e'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg-main: #f1f5f9;
+      --sidebar-bg: linear-gradient(160deg, #00274d 0%, #00529C 55%, #003B73 100%);
+      --card-bg: rgba(255, 255, 255, 0.92);
+      --text-main: #0f172a;
+    }
+
+    body {
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    body[data-theme="dark"] {
+      --bg-main: #0f172a;
+      --sidebar-bg: linear-gradient(160deg, #020617 0%, #0f172a 60%, #1e293b 100%);
+      --card-bg: rgba(30, 41, 59, 0.92);
+      --text-main: #f1f5f9;
+    }
+
+    body[data-theme="emerald"] {
+      --bg-main: #ecfdf5;
+      --sidebar-bg: linear-gradient(160deg, #064e3b 0%, #047857 55%, #065f46 100%);
+    }
+
+    body[data-theme="purple"] {
+      --bg-main: #f5f3ff;
+      --sidebar-bg: linear-gradient(160deg, #2e1065 0%, #5b21b6 55%, #4c1d95 100%);
+    }
+
+    .glass-panel {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 10px 30px -10px rgba(0, 59, 115, 0.14), 0 4px 10px -4px rgba(15, 23, 42, 0.06);
+    }
+
+    .card-3d-blue {
+      background: linear-gradient(135deg, #003B73 0%, #00529C 55%, #1f77c5 100%);
+      box-shadow: 0 14px 28px -8px rgba(0, 59, 115, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-3d-blue {
+      background: linear-gradient(180deg, #1f77c5 0%, #00529C 100%);
+      box-shadow: 0 4px 0 #003B73, 0 8px 16px -4px rgba(0, 59, 115, 0.35);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .btn-3d-blue:hover:not(:disabled) { filter: brightness(1.05); }
+    .btn-3d-blue:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #003B73, 0 4px 8px -2px rgba(0, 59, 115, 0.3);
+    }
+
+    .btn-3d-orange {
+      background: linear-gradient(180deg, #fb8a3c 0%, #F37021 100%);
+      box-shadow: 0 4px 0 #b63f0e, 0 8px 16px -4px rgba(243, 112, 33, 0.4);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .btn-3d-orange:hover:not(:disabled) { filter: brightness(1.05); }
+    .btn-3d-orange:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #b63f0e, 0 4px 8px -2px rgba(243, 112, 33, 0.35);
+    }
+
+    .btn-approved-dim {
+      background: #e2e8f0 !important;
+      color: #64748b !important;
+      box-shadow: none !important;
+      cursor: not-allowed !important;
+    }
+
+    body[data-theme="dark"] .glass-panel { border-color: #334155 !important; color: #e2e8f0; }
+    body[data-theme="dark"] .text-slate-800,
+    body[data-theme="dark"] .text-slate-900,
+    body[data-theme="dark"] .text-dkblue-900 { color: #f1f5f9 !important; }
+    body[data-theme="dark"] .text-slate-600,
+    body[data-theme="dark"] .text-slate-700 { color: #cbd5e1 !important; }
+    body[data-theme="dark"] .bg-white { background-color: #1e293b !important; color: #f1f5f9; }
+    body[data-theme="dark"] .bg-slate-50 { background-color: #0f172a !important; }
+    body[data-theme="dark"] .border-slate-100,
+    body[data-theme="dark"] .border-slate-200,
+    body[data-theme="dark"] .border-slate-300 { border-color: #334155 !important; }
+    body[data-theme="dark"] thead { background: #1e293b !important; color: #94a3b8 !important; }
+    body[data-theme="dark"] tbody tr:hover { background: rgba(51, 65, 85, 0.4) !important; }
+    body[data-theme="dark"] .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #334155 !important; }
+
+    .sidebar-gradient { background: var(--sidebar-bg); }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.05); }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; }
+    @keyframes toastIn {
+      from { transform: translateX(110%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    .toast-anim { animation: toastIn 0.25s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased" data-theme="default">
+
+  <div id="toast-container" class="fixed top-4 right-4 z-[60] flex flex-col gap-2 w-full max-w-sm px-4 sm:px-0 pointer-events-none"></div>
+
+  <div id="confirm-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden text-slate-900">
+      <div class="p-6 space-y-4">
+        <div class="flex items-start gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-dkorange-50 text-dkorange-500 flex items-center justify-center shrink-0 text-lg">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+          </div>
+          <div>
+            <h3 id="confirm-title" class="text-base font-extrabold text-slate-900">Konfirmasi Tindakan</h3>
+            <p id="confirm-message" class="text-sm text-slate-600 mt-1 leading-relaxed"></p>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeConfirmModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">Batal</button>
+          <button type="button" id="confirm-ok-btn" class="px-5 py-2.5 rounded-xl btn-3d-orange text-white text-sm font-bold">Ya, Lanjutkan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW 1: AUTH -->
+  <div id="auth-view" class="min-h-screen w-full flex flex-col items-center justify-center p-5 sm:p-8 sidebar-gradient relative overflow-hidden">
+    <div class="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-dkorange-500/20 blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-blue-400/15 blur-3xl pointer-events-none"></div>
+
+    <div class="relative z-10 w-full max-w-md space-y-6">
+      <div class="flex flex-col items-center text-center text-white">
+        <div class="w-14 h-14 rounded-2xl btn-3d-orange flex items-center justify-center text-white text-3xl font-black mb-3 shadow-lg">
+          <i class="fa-solid fa-vault"></i>
+        </div>
+        <h1 class="text-3xl sm:text-4xl font-black tracking-tight leading-none">
+          DANA<span class="text-dkorange-400">KITA</span>
+        </h1>
+        <p class="text-xs text-blue-200 uppercase tracking-widest font-semibold mt-1.5">
+          Simpanan Aman &amp; Transparan
+        </p>
+      </div>
+
+      <div id="auth-tabs-bar" class="bg-white/95 p-1.5 rounded-2xl border border-white/40 grid grid-cols-2 gap-1 shadow-lg">
+        <button id="tab-login-btn" onclick="switchAuthTab('login')" class="py-2.5 text-sm font-bold rounded-xl transition btn-3d-blue text-white">Masuk Akun</button>
+        <button id="tab-register-btn" onclick="switchAuthTab('register')" class="py-2.5 text-sm font-bold rounded-xl transition text-slate-600 hover:text-dkblue-700">Daftar Anggota</button>
+      </div>
+
+      <div id="login-card" class="glass-panel rounded-3xl border border-white p-6 sm:p-8 space-y-5 shadow-2xl">
+        <div>
+          <h2 class="text-xl font-extrabold text-dkblue-900">Masuk ke DANAKITA</h2>
+          <p class="text-xs text-slate-500 mt-1">Gunakan email atau nomor WA/HP (No. ID rekening) terdaftar dan kata sandi Anda.</p>
+        </div>
+        <form id="login-form" autocomplete="off" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Email atau No. ID (WA / HP)</label>
+            <div class="relative">
+              <i class="fa-regular fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+              <input type="text" id="login-email" required autocomplete="off" placeholder="nama@email.com atau 0812xxxxxxxx" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 focus:border-dkblue-600 text-sm outline-none bg-white" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Kata Sandi</label>
+            <div class="relative">
+              <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+              <input type="password" id="login-password" required autocomplete="new-password" placeholder="••••••••" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 focus:border-dkblue-600 text-sm outline-none bg-white" />
+            </div>
+            <div class="flex justify-end mt-1.5">
+              <button type="button" onclick="switchAuthTab('forgot')" class="text-xs font-bold text-dkorange-600 hover:underline">Lupa kata sandi?</button>
+            </div>
+          </div>
+          <button type="submit" id="btn-login-submit" class="w-full py-3 btn-3d-orange text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2">
+            <i class="fa-solid fa-right-to-bracket"></i> Masuk Sekarang
+          </button>
+        </form>
+      </div>
+
+      <div id="register-card" class="hidden glass-panel rounded-3xl border border-white p-6 sm:p-8 space-y-5 shadow-2xl">
+        <div>
+          <h2 class="text-xl font-extrabold text-dkblue-900">Pendaftaran Anggota Baru</h2>
+          <p class="text-xs text-slate-500 mt-1">No. HP pendaftaran otomatis menjadi <strong>No. ID Rekening</strong> permanen. Akun berstatus <span class="font-bold text-amber-600">PENDING</span> hingga disetujui <strong>ADMIN</strong>.</p>
+        </div>
+        <form id="register-form" autocomplete="off" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nama Lengkap</label>
+            <input type="text" id="reg-name" required oninput="this.value = formatUpperName(this.value)" placeholder="Contoh: DEWI LESTARI" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm uppercase outline-none bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">No. WhatsApp / HP (Otomatis No. ID Rekening)</label>
+            <input type="tel" id="reg-phone" required placeholder="0812xxxxxxxx" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm outline-none bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Email Aktif (Wajib)</label>
+            <input type="email" id="reg-email" required placeholder="dewi@email.com" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm outline-none bg-white" />
+            <p class="text-[11px] text-slate-500 mt-1">Gunakan email aktif agar bisa menerima kode OTP &amp; link <strong>Reset Password</strong> jika lupa kata sandi.</p>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Kata Sandi</label>
+            <input type="password" id="reg-password" required minlength="6" placeholder="Minimal 6 karakter" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm outline-none bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Ulangi Kata Sandi</label>
+            <input type="password" id="reg-password-confirm" required minlength="6" placeholder="Ketik ulang kata sandi" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm outline-none bg-white" />
+          </div>
+          <button type="submit" id="btn-reg-submit" class="w-full py-3 btn-3d-orange text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2 mt-2">
+            <i class="fa-solid fa-user-plus"></i> Ajukan Pendaftaran
+          </button>
+        </form>
+      </div>
+
+      <div id="otp-card" class="hidden glass-panel rounded-3xl border border-white p-6 sm:p-8 space-y-5 shadow-2xl">
+        <div>
+          <h2 class="text-xl font-extrabold text-dkblue-900">Verifikasi Kode OTP</h2>
+          <p class="text-xs text-slate-500 mt-1">Masukkan 6 digit kode OTP yang telah dikirim ke email <strong id="otp-email-display" class="text-dkblue-800"></strong>.</p>
+        </div>
+        <form id="otp-form" autocomplete="off" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Kode OTP (6 Digit)</label>
+            <input type="text" id="otp-code" required maxlength="6" pattern="[0-9]{6}" inputmode="numeric" placeholder="123456" class="w-full px-4 py-3 text-center text-2xl font-black tracking-[0.4em] rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 outline-none bg-white" />
+          </div>
+          <button type="submit" id="btn-otp-submit" class="w-full py-3 btn-3d-orange text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2">
+            <i class="fa-solid fa-shield-check"></i> Verifikasi &amp; Selesai
+          </button>
+          <button type="button" onclick="resendOtp()" class="w-full py-2 text-xs font-bold text-dkblue-700 hover:underline">Kirim ulang kode OTP</button>
+          <button type="button" onclick="switchAuthTab('login')" class="w-full py-1 text-xs font-bold text-slate-500 hover:text-dkblue-700 transition">&larr; Kembali ke Masuk Akun</button>
+        </form>
+      </div>
+
+      <div id="forgot-card" class="hidden glass-panel rounded-3xl border border-white p-6 sm:p-8 space-y-5 shadow-2xl">
+        <div>
+          <h2 class="text-xl font-extrabold text-dkblue-900">Lupa Kata Sandi</h2>
+          <p class="text-xs text-slate-500 mt-1">Masukkan email atau nomor WA/HP terdaftar. Kami akan mengirimkan tautan reset ke email Anda.</p>
+        </div>
+        <form id="forgot-form" autocomplete="off" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Email atau No. WA / HP</label>
+            <div class="relative">
+              <i class="fa-regular fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+              <input type="text" id="forgot-email" required placeholder="nama@email.com atau 0812xxxxxxxx" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm outline-none bg-white" />
+            </div>
+          </div>
+          <button type="submit" id="btn-forgot-submit" class="w-full py-3 btn-3d-orange text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2">
+            <i class="fa-solid fa-paper-plane"></i> Kirim Link Reset Password
+          </button>
+          <button type="button" onclick="switchAuthTab('login')" class="w-full py-2 text-xs font-bold text-slate-500 hover:text-dkblue-700 transition">&larr; Kembali ke Masuk Akun</button>
+        </form>
+      </div>
+
+      <div id="reset-card" class="hidden glass-panel rounded-3xl border border-white p-6 sm:p-8 space-y-5 shadow-2xl">
+        <div>
+          <h2 class="text-xl font-extrabold text-dkblue-900">Reset Kata Sandi Baru</h2>
+          <p class="text-xs text-slate-500 mt-1">Silakan buat kata sandi baru minimal 6 karakter untuk akun Anda.</p>
+        </div>
+        <form id="reset-form" autocomplete="off" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Kata Sandi Baru</label>
+            <input type="password" id="reset-password" required minlength="6" placeholder="Minimal 6 karakter" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm outline-none bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Ulangi Kata Sandi Baru</label>
+            <input type="password" id="reset-password-confirm" required minlength="6" placeholder="Ketik ulang kata sandi" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm outline-none bg-white" />
+          </div>
+          <button type="submit" id="btn-reset-submit" class="w-full py-3 btn-3d-orange text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2">
+            <i class="fa-solid fa-key"></i> Simpan Kata Sandi Baru
+          </button>
+        </form>
+      </div>
+
+      <div class="flex flex-col items-center gap-2.5 pt-1">
+        <button id="btn-install-pwa-auth" onclick="installPWA()" class="hidden px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-bold backdrop-blur-sm transition flex items-center gap-2">
+          <i class="fa-solid fa-download text-dkorange-400"></i> Install Aplikasi DANAKITA
+        </button>
+        <div class="inline-flex items-center gap-2 text-xs font-semibold bg-white/10 text-blue-100 px-3.5 py-1.5 rounded-full backdrop-blur-sm">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>Terhubung Aman &bull; Auto-Logout Aktif</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW 2: MAIN APP -->
+  <div id="app-view" class="hidden min-h-screen flex-col lg:flex-row">
+    <header class="lg:hidden sidebar-gradient text-white px-4 py-3 flex items-center justify-between sticky top-0 z-30 shadow-md">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl btn-3d-orange flex items-center justify-center text-white text-sm"><i class="fa-solid fa-vault"></i></div>
+        <div>
+          <span class="font-black text-base tracking-tight">DANA<span class="text-dkorange-400">KITA</span></span>
+          <span id="mobile-role-badge" class="ml-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase"></span>
+        </div>
+      </div>
+      <button onclick="toggleMobileSidebar()" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white"><i class="fa-solid fa-bars text-lg"></i></button>
+    </header>
+
+    <div id="sidebar-backdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden"></div>
+
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-72 sidebar-gradient text-blue-50 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shrink-0 shadow-2xl">
+      <div class="p-5 overflow-y-auto custom-scrollbar">
+        <div class="flex items-center justify-between mb-7 px-1">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl btn-3d-orange flex items-center justify-center text-white"><i class="fa-solid fa-vault text-lg"></i></div>
+            <div>
+              <h1 class="font-black text-lg text-white leading-none tracking-tight">DANA<span class="text-dkorange-400">KITA</span></h1>
+              <p class="text-[10px] text-blue-200 uppercase tracking-widest mt-1 font-semibold">Digital Saving System</p>
+            </div>
+          </div>
+          <button onclick="toggleMobileSidebar()" class="lg:hidden text-blue-200 hover:text-white p-1"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div class="bg-white/10 border border-white/15 rounded-2xl p-3.5 mb-6 backdrop-blur-md">
+          <div class="flex items-center gap-3">
+            <div id="sidebar-avatar" class="w-10 h-10 rounded-xl bg-dkorange-500 text-white font-extrabold flex items-center justify-center text-sm shrink-0 shadow overflow-hidden">U</div>
+            <div class="min-w-0">
+              <p id="sidebar-user-name" class="text-sm font-bold text-white truncate">Pengguna</p>
+              <p id="sidebar-user-role" class="text-[11px] font-bold text-dkorange-300 uppercase tracking-wider">ROLE</p>
+            </div>
+          </div>
+          <div id="sidebar-account-info" class="mt-3 pt-2.5 border-t border-white/15 flex items-center justify-between text-[11px] text-blue-100">
+            <span>Status:</span><span class="font-bold text-emerald-300">ACTIVE</span>
+          </div>
+        </div>
+
+        <nav id="sidebar-nav" class="space-y-1.5"></nav>
+      </div>
+
+      <div class="p-4 border-t border-white/10 space-y-2">
+        <button id="btn-install-pwa-sidebar" onclick="installPWA()" class="hidden w-full px-3.5 py-2.5 rounded-xl bg-dkorange-500/20 hover:bg-dkorange-500/35 border border-dkorange-400/30 text-dkorange-200 hover:text-white text-xs font-bold transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-download"></i> Install Aplikasi
+        </button>
+        <div class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 text-blue-50 text-xs font-semibold flex items-center justify-between">
+          <span class="flex items-center gap-2">
+            <span id="rt-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="rt-text">Realtime Aktif</span>
+          </span>
+          <i class="fa-solid fa-shield-halved text-emerald-400 text-xs"></i>
+        </div>
+        <button onclick="logout()" class="w-full px-3.5 py-2.5 rounded-xl text-rose-200 hover:bg-rose-500/20 hover:text-white text-xs font-semibold transition flex items-center gap-2">
+          <i class="fa-solid fa-right-from-bracket"></i> Keluar Akun
+        </button>
+      </div>
+    </aside>
+
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 overflow-x-hidden">
+      <div class="max-w-6xl mx-auto space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="min-w-0">
+            <h2 id="page-title" class="text-2xl font-black text-dkblue-900 tracking-tight truncate">Ringkasan</h2>
+            <p id="page-subtitle" class="text-sm text-slate-500 mt-0.5">Pantau aktivitas dan simpanan secara transparan.</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0 flex-nowrap overflow-x-auto pb-1 sm:pb-0">
+            <div id="realtime-clock-box" class="flex items-center gap-2 px-3.5 py-2 bg-white border border-slate-200 rounded-xl shadow-sm text-xs font-bold text-dkblue-900 whitespace-nowrap">
+              <i class="fa-regular fa-clock text-dkorange-500"></i>
+              <span id="realtime-clock">-</span>
+            </div>
+            <button onclick="setTab('announcements')" id="btn-notepad-top" title="Notepad Berita / Kotak Masuk" class="relative p-2.5 bg-white border border-slate-200 hover:bg-dkblue-50 text-dkblue-800 rounded-xl shadow-sm transition shrink-0">
+              <i class="fa-solid fa-envelope-open-text text-sm"></i>
+              <span id="notepad-top-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-dkorange-500 text-white text-[10px] font-black flex items-center justify-center shadow">0</span>
+            </button>
+            <button onclick="refreshAllData(true)" class="px-4 py-2 bg-white border border-slate-200 hover:bg-dkblue-50 hover:border-dkblue-200 text-dkblue-800 rounded-xl text-xs font-bold shadow-sm transition flex items-center gap-2 whitespace-nowrap shrink-0">
+              <i class="fa-solid fa-arrows-rotate"></i> Refresh Data
+            </button>
+          </div>
+        </div>
+        <div id="main-content" class="space-y-6"></div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://oxnmjfttvfujtowfgxmg.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_XuY-ROj6SG7M_UnftMQoWg_aeLmx01c';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let currentUser = null;
+    let currentTab = 'dashboard';
+    let filterStatus = 'all';
+    let filterType = 'all';
+    let filterStartDate = '';
+    let filterEndDate = '';
+    let statusTrackType = 'all';
+    let memberSearchQuery = '';
+    let pendingConfirmAction = null;
+    let realtimeChannel = null;
+    let isRecoveryMode = false;
+    let pendingOtpEmail = '';
+    let pendingRegProfile = null;
+    let deferredInstallPrompt = null;
+    let isRefreshingData = false;
+    let cacheProfiles = [], cacheTransactions = [], cacheAuditLogs = [];
+    let cacheDeductionProposals = [], cacheDeductionApprovals = [];
+    let cacheAnnouncements = [];
+    let cachePhoneRequests = [];
+    let annSubTab = 'active';
+
+    function normalizePhoneId(phone) {
+      return String(phone ?? '').replace(/\D/g, '');
+    }
+
+    function formatUpperName(name) {
+      return String(name ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
+    }
+
+    function getMemberId(profile) {
+      if (!profile) return '-';
+      const cleanPhone = normalizePhoneId(profile.phone);
+      const cleanCode = normalizePhoneId(profile.member_code);
+      return cleanPhone || cleanCode || profile.member_code || '-';
+    }
+
+    function cleanTransactionText(text) {
+      if (!text) return '-';
+      return String(text)
+        .replace(/\s*\[#?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\]/gi, '')
+        .replace(/\s*\(#?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\)/gi, '')
+        .trim() || '-';
+    }
+
+    function getAnnReaders(ann) {
+      if (!ann) return [];
+      const dbReaders = Array.isArray(ann.read_by) ? ann.read_by : [];
+      try {
+        const localReaders = JSON.parse(localStorage.getItem(`danakita_ann_readers_${ann.id}`) || '[]');
+        return [...new Set([...dbReaders, ...localReaders])];
+      } catch {
+        return dbReaders;
+      }
+    }
+
+    function getAnnTargetIds(ann, anggotaAktif) {
+      if (Array.isArray(ann.target_user_ids) && ann.target_user_ids.length > 0) {
+        return ann.target_user_ids;
+      }
+      return anggotaAktif.map(u => u.id);
+    }
+
+    function isAnnReadByUser(ann, userId) {
+      return getAnnReaders(ann).includes(userId);
+    }
+
+    async function markAnnAsRead(id) {
+      if (!currentUser) return;
+      const ann = cacheAnnouncements.find(a => a.id === id);
+      const readers = getAnnReaders(ann);
+      if (!readers.includes(currentUser.id)) {
+        readers.push(currentUser.id);
+        localStorage.setItem(`danakita_ann_readers_${id}`, JSON.stringify(readers));
+        if (ann) ann.read_by = readers;
+        try { await sb.from('announcements').update({ read_by: readers }).eq('id', id); } catch (_) {}
+      }
+      renderSidebar();
+      renderContent();
+      showToast('Pesan ditandai sudah dibaca.', 'info');
+    }
+
+    function isMemberListSeen() {
+      if (!currentUser) return true;
+      const activeIds = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE').map(u => u.id).sort().join(',');
+      return localStorage.getItem(`danakita_member_list_seen_${currentUser.id}`) === activeIds;
+    }
+
+    function markMemberListSeen() {
+      if (!currentUser) return;
+      const activeIds = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE').map(u => u.id).sort().join(',');
+      localStorage.setItem(`danakita_member_list_seen_${currentUser.id}`, activeIds);
+    }
+
+    function getPendingPhoneApproveCountForUser() {
+      if (!currentUser) return 0;
+      if (currentUser.role === 'ADMIN') {
+        return cachePhoneRequests.filter(r => r.status === 'PENDING').length;
+      }
+      if (currentUser.role === 'ANGGOTA') {
+        return cachePhoneRequests.filter(r => {
+          if (r.status !== 'PENDING' || r.user_id === currentUser.id) return false;
+          const approvedBy = Array.isArray(r.approved_by) ? r.approved_by : [];
+          return !approvedBy.includes(currentUser.id);
+        }).length;
+      }
+      return 0;
+    }
+
+    function getUnreadAnnCountForTopBadge() {
+      if (!currentUser) return 0;
+      const anggotaAktif = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE');
+      if (currentUser.role === 'ADMIN') {
+        return cacheAnnouncements.filter(a => {
+          const targets = getAnnTargetIds(a, anggotaAktif);
+          const readers = getAnnReaders(a);
+          return targets.some(uid => !readers.includes(uid));
+        }).length;
+      }
+      return cacheAnnouncements.filter(a => {
+        const isTarget = !Array.isArray(a.target_user_ids) || a.target_user_ids.length === 0 || a.target_user_ids.includes(currentUser.id);
+        return isTarget && !isAnnReadByUser(a, currentUser.id);
+      }).length;
+    }
+
+    function updateTopNotepadBadge() {
+      const badge = document.getElementById('notepad-top-badge');
+      if (!badge) return;
+      const count = getUnreadAnnCountForTopBadge();
+      badge.textContent = count > 9 ? '9+' : count;
+      badge.classList.toggle('hidden', count === 0);
+    }
+
+    function getDeletedAnnHistory() {
+      try { return JSON.parse(localStorage.getItem('danakita_deleted_ann_history') || '[]'); } catch { return []; }
+    }
+    function addDeletedAnnHistory(item) {
+      const hist = getDeletedAnnHistory();
+      hist.unshift({ ...item, deleted_at: new Date().toISOString(), deleted_by: currentUser?.full_name || 'ADMIN' });
+      localStorage.setItem('danakita_deleted_ann_history', JSON.stringify(hist.slice(0, 50)));
+    }
+    function clearDeletedAnnItem(idx) {
+      const hist = getDeletedAnnHistory();
+      hist.splice(idx, 1);
+      localStorage.setItem('danakita_deleted_ann_history', JSON.stringify(hist));
+      renderContent();
+    }
+
+    function formatNumberDot(val) {
+      const digits = String(val ?? '').replace(/\D/g, '');
+      if (!digits) return '';
+      return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    function formatRupiahInput(el) {
+      if (!el) return;
+      el.value = formatNumberDot(el.value);
+    }
+
+    function parseRupiahInput(val) {
+      const digits = String(val ?? '').replace(/\D/g, '');
+      return digits ? Number(digits) : 0;
+    }
+
+    const IDLE_TIMEOUT_MS = 10 * 60 * 1000;
+    let idleTimer = null;
+
+    function resetIdleTimer() {
+      if (!currentUser) return;
+      if (idleTimer) clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        if (currentUser) {
+          showToast('Sesi berakhir otomatis karena tidak ada aktivitas.', 'warning');
+          logout();
+        }
+      }, IDLE_TIMEOUT_MS);
+    }
+
+    ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click'].forEach(evt => {
+      window.addEventListener(evt, resetIdleTimer, { passive: true });
+    });
+
+    function updateRealtimeClock() {
+      const el = document.getElementById('realtime-clock');
+      if (!el) return;
+      const now = new Date();
+      const hari = now.toLocaleDateString('id-ID', { weekday: 'long' });
+      const tgl = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+      const jam = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).replace(/\./g, ':');
+      el.textContent = `${hari}, ${tgl} • ${jam} WIB`;
+    }
+    setInterval(updateRealtimeClock, 1000);
+
+    async function requestBrowserNotifPermission() {
+      if (!('Notification' in window)) return;
+      if (Notification.permission === 'default') {
+        try { await Notification.requestPermission(); } catch (_) {}
+      }
+    }
+
+    function showSystemNotif(title, body) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      try {
+        const n = new Notification(title, { body, icon: '192_.png', badge: '192_.png', vibrate: [200, 100, 200] });
+        n.onclick = () => { window.focus(); n.close(); };
+      } catch (_) {}
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById('btn-install-pwa-auth')?.classList.remove('hidden');
+      document.getElementById('btn-install-pwa-sidebar')?.classList.remove('hidden');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      document.getElementById('btn-install-pwa-auth')?.classList.add('hidden');
+      document.getElementById('btn-install-pwa-sidebar')?.classList.add('hidden');
+      showToast('Aplikasi DANAKITA berhasil di-install!', 'success');
+    });
+
+    async function installPWA() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') {
+        deferredInstallPrompt = null;
+        document.getElementById('btn-install-pwa-auth')?.classList.add('hidden');
+        document.getElementById('btn-install-pwa-sidebar')?.classList.add('hidden');
+      }
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW gagal:', err));
+      });
+    }
+
+    const formatRupiah = (n) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(Number(n || 0));
+    const formatDate = (iso) => iso ? new Date(iso).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
+    const getInitials = (name) => (name || 'U').split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
+
+    function maskEmail(email) {
+      if (!email || !email.includes('@')) return email || '';
+      const [local, domain] = email.split('@');
+      const visible = local.length <= 2 ? local[0] : local.slice(0, 2);
+      return `${visible}***@${domain}`;
+    }
+
+    function getFilteredMutations(isMemberOnly = false) {
+      let list = [...cacheTransactions];
+      if (!isMemberOnly && filterType !== 'all') list = list.filter(t => t.type === filterType);
+      if (filterStatus !== 'all') list = list.filter(t => t.status === filterStatus);
+      if (filterStartDate) {
+        const start = new Date(filterStartDate + 'T00:00:00');
+        list = list.filter(t => new Date(t.created_at) >= start);
+      }
+      if (filterEndDate) {
+        const end = new Date(filterEndDate + 'T23:59:59.999');
+        list = list.filter(t => new Date(t.created_at) <= end);
+      }
+      return list;
+    }
+
+    function getPeriodLabel() {
+      if (filterStartDate && filterEndDate) return `${filterStartDate} s/d ${filterEndDate}`;
+      if (filterStartDate) return `Mulai ${filterStartDate}`;
+      if (filterEndDate) return `Sampai ${filterEndDate}`;
+      return 'Semua Waktu';
+    }
+
+    function resetDateFilter() {
+      filterStartDate = '';
+      filterEndDate = '';
+      renderContent();
+    }
+
+    function applyTheme(theme) {
+      const valid = ['default', 'dark', 'emerald', 'purple'];
+      const chosen = valid.includes(theme) ? theme : 'default';
+      document.body.setAttribute('data-theme', chosen);
+      localStorage.setItem('danakita_theme', chosen);
+    }
+
+    function clearLoginForm() {
+      const lf = document.getElementById('login-form');
+      if (lf) lf.reset();
+      const le = document.getElementById('login-email');
+      const lp = document.getElementById('login-password');
+      if (le) le.value = '';
+      if (lp) lp.value = '';
+    }
+
+    function statusBadge(status) {
+      const map = {
+        ACTIVE: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        APPROVED: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        PENDING: 'bg-amber-100 text-amber-800 border-amber-200',
+        DELETION_REQUESTED: 'bg-orange-100 text-orange-800 border-orange-200',
+        REJECTED: 'bg-rose-100 text-rose-800 border-rose-200',
+        DELETED: 'bg-slate-200 text-slate-700 border-slate-300'
+      };
+      const icons = {
+        ACTIVE: 'fa-circle-check',
+        APPROVED: 'fa-circle-check',
+        PENDING: 'fa-clock',
+        DELETION_REQUESTED: 'fa-user-minus',
+        REJECTED: 'fa-circle-xmark',
+        DELETED: 'fa-ban'
+      };
+      return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${map[status] || 'bg-slate-100 text-slate-700 border-slate-200'}"><i class="fa-solid ${icons[status] || 'fa-circle-info'}"></i> ${escapeHtml(status)}</span>`;
+    }
+
+    function showToast(msg, type = 'success') {
+      const c = document.getElementById('toast-container');
+      const cls = {
+        success: 'bg-emerald-600 text-white border-emerald-700',
+        error: 'bg-rose-600 text-white border-rose-700',
+        warning: 'bg-dkorange-500 text-white border-dkorange-600',
+        info: 'bg-dkblue-700 text-white border-dkblue-900'
+      }[type] || 'bg-dkblue-700 text-white';
+      const icon = {
+        success: 'fa-circle-check',
+        error: 'fa-circle-xmark',
+        warning: 'fa-triangle-exclamation',
+        info: 'fa-circle-info'
+      }[type] || 'fa-circle-info';
+      const el = document.createElement('div');
+      el.className = `toast-anim pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl shadow-xl border text-sm font-semibold ${cls}`;
+      el.innerHTML = `<i class="fa-solid ${icon} text-base shrink-0"></i><span class="flex-1">${escapeHtml(msg)}</span>`;
+      c.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 250);
+      }, 3600);
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      pendingConfirmAction = onConfirm;
+      const m = document.getElementById('confirm-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeConfirmModal() {
+      pendingConfirmAction = null;
+      const m = document.getElementById('confirm-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+    document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+      if (typeof pendingConfirmAction === 'function') pendingConfirmAction();
+      closeConfirmModal();
+    });
+
+    function switchAuthTab(tab) {
+      const showTabs = tab === 'login' || tab === 'register';
+      document.getElementById('auth-tabs-bar').classList.toggle('hidden', !showTabs);
+      document.getElementById('tab-login-btn').className = tab === 'login'
+        ? 'py-2.5 text-sm font-bold rounded-xl transition btn-3d-blue text-white'
+        : 'py-2.5 text-sm font-bold rounded-xl transition text-slate-600 hover:text-dkblue-700';
+      document.getElementById('tab-register-btn').className = tab === 'register'
+        ? 'py-2.5 text-sm font-bold rounded-xl transition btn-3d-blue text-white'
+        : 'py-2.5 text-sm font-bold rounded-xl transition text-slate-600 hover:text-dkblue-700';
+      document.getElementById('login-card').classList.toggle('hidden', tab !== 'login');
+      document.getElementById('register-card').classList.toggle('hidden', tab !== 'register');
+      document.getElementById('otp-card').classList.toggle('hidden', tab !== 'otp');
+      document.getElementById('forgot-card').classList.toggle('hidden', tab !== 'forgot');
+      document.getElementById('reset-card').classList.toggle('hidden', tab !== 'reset');
+      if (tab === 'login') clearLoginForm();
+    }
+
+    sb.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        isRecoveryMode = true;
+        document.getElementById('app-view').classList.add('hidden');
+        document.getElementById('app-view').classList.remove('flex');
+        document.getElementById('auth-view').classList.remove('hidden');
+        switchAuthTab('reset');
+        showToast('Silakan masukkan kata sandi baru Anda.', 'info');
+      }
+    });
+
+    document.getElementById('login-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn = document.getElementById('btn-login-submit');
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Memproses...`;
+      const rawInput = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+
+      let emailToLogin = rawInput;
+      if (!rawInput.includes('@')) {
+        const cleanPhone = normalizePhoneId(rawInput);
+        const { data: foundEmail, error: rpcErr } = await sb.rpc('get_email_by_phone', { p_phone: cleanPhone || rawInput });
+        if (rpcErr || !foundEmail) {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-right-to-bracket"></i> Masuk Sekarang`;
+          return showToast('Nomor ID / WA / HP tidak ditemukan atau belum terdaftar.', 'error');
+        }
+        emailToLogin = foundEmail;
+      }
+
+      const { data, error } = await sb.auth.signInWithPassword({ email: emailToLogin, password });
+      btn.disabled = false;
+      btn.innerHTML = `<i class="fa-solid fa-right-to-bracket"></i> Masuk Sekarang`;
+      if (error) {
+        clearLoginForm();
+        return showToast('Login gagal: ' + error.message, 'error');
+      }
+      clearLoginForm();
+      await initSession(data.user.id);
+    });
+
+    document.getElementById('register-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const full_name = formatUpperName(document.getElementById('reg-name').value);
+      const rawPhone = document.getElementById('reg-phone').value.trim();
+      const phone = normalizePhoneId(rawPhone) || rawPhone;
+      const member_code = phone;
+      const email = document.getElementById('reg-email').value.trim();
+      const password = document.getElementById('reg-password').value;
+      const passwordConfirm = document.getElementById('reg-password-confirm').value;
+
+      if (!phone) return showToast('Nomor HP/WA wajib diisi untuk No. ID rekening!', 'error');
+      if (password !== passwordConfirm) return showToast('Verifikasi ulang kata sandi tidak cocok!', 'error');
+
+      const btn = document.getElementById('btn-reg-submit');
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Memproses...`;
+      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name, phone, member_code } } });
+      btn.disabled = false;
+      btn.innerHTML = `<i class="fa-solid fa-user-plus"></i> Ajukan Pendaftaran`;
+      if (error) return showToast('Gagal daftar: ' + error.message, 'error');
+
+      pendingOtpEmail = email;
+      pendingRegProfile = { id: data.user?.id, full_name, email, phone, member_code };
+      document.getElementById('otp-email-display').textContent = email;
+
+      if (data.session && data.user) {
+        const { error: insErr } = await sb.from('profiles').insert({
+          id: data.user.id,
+          full_name,
+          email,
+          phone,
+          member_code,
+          role: 'ANGGOTA',
+          status: 'PENDING',
+          balance: 0
+        });
+        await sb.auth.signOut();
+        if (insErr && !String(insErr.message || '').toLowerCase().includes('duplicate')) {
+          return showToast('Akun auth dibuat, namun profil gagal disimpan: ' + insErr.message, 'error');
+        }
+        showToast(`Pendaftaran berhasil! No. ID Rekening Anda: ${member_code}. Tunggu persetujuan ADMIN.`, 'success');
+        e.target.reset();
+        switchAuthTab('login');
+        return;
+      }
+
+      e.target.reset();
+      switchAuthTab('otp');
+      showToast('Kode OTP dikirim ke email Anda. Cek kotak masuk / spam.', 'info');
+    });
+
+    document.getElementById('otp-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const token = document.getElementById('otp-code').value.trim();
+      const btn = document.getElementById('btn-otp-submit');
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Memverifikasi...`;
+      const { data, error } = await sb.auth.verifyOtp({ email: pendingOtpEmail, token, type: 'signup' });
+      btn.disabled = false;
+      btn.innerHTML = `<i class="fa-solid fa-shield-check"></i> Verifikasi &amp; Selesai`;
+      if (error) return showToast('Kode OTP salah atau kedaluwarsa: ' + error.message, 'error');
+
+      let profileErr = null;
+      if (data.user && pendingRegProfile) {
+        const { error: insErr } = await sb.from('profiles').insert({
+          id: data.user.id,
+          full_name: pendingRegProfile.full_name,
+          email: pendingRegProfile.email,
+          phone: pendingRegProfile.phone,
+          member_code: pendingRegProfile.member_code || pendingRegProfile.phone,
+          role: 'ANGGOTA',
+          status: 'PENDING',
+          balance: 0
+        });
+        if (insErr && !String(insErr.message || '').toLowerCase().includes('duplicate')) {
+          profileErr = insErr.message;
+        }
+      }
+      await sb.auth.signOut();
+      pendingOtpEmail = '';
+      pendingRegProfile = null;
+      e.target.reset();
+      switchAuthTab('login');
+      if (profileErr) {
+        showToast('OTP valid, namun simpan profil bermasalah: ' + profileErr, 'warning');
+      } else {
+        showToast('OTP terverifikasi! Akun Anda menunggu persetujuan ADMIN.', 'success');
+      }
+    });
+
+    async function resendOtp() {
+      if (!pendingOtpEmail) return;
+      const { error } = await sb.auth.resend({ type: 'signup', email: pendingOtpEmail });
+      if (error) return showToast('Gagal kirim ulang OTP: ' + error.message, 'error');
+      showToast('Kode OTP baru telah dikirim ke email Anda.', 'success');
+    }
+
+    document.getElementById('forgot-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn = document.getElementById('btn-forgot-submit');
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Mengirim...`;
+      const rawInput = document.getElementById('forgot-email').value.trim();
+
+      let targetEmail = rawInput;
+      if (!rawInput.includes('@')) {
+        const cleanPhone = normalizePhoneId(rawInput);
+        const { data: foundEmail, error: rpcErr } = await sb.rpc('get_email_by_phone', { p_phone: cleanPhone || rawInput });
+        if (rpcErr || !foundEmail) {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> Kirim Link Reset Password`;
+          return showToast('Nomor ID / WA / HP tidak ditemukan.', 'error');
+        }
+        targetEmail = foundEmail;
+      }
+
+      const { error } = await sb.auth.resetPasswordForEmail(targetEmail, { redirectTo: window.location.origin });
+      btn.disabled = false;
+      btn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> Kirim Link Reset Password`;
+      if (error) return showToast('Gagal mengirim link: ' + error.message, 'error');
+      showToast(`Link reset dikirim ke ${maskEmail(targetEmail)}`, 'success');
+      e.target.reset();
+      switchAuthTab('login');
+    });
+
+    document.getElementById('reset-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const p1 = document.getElementById('reset-password').value;
+      const p2 = document.getElementById('reset-password-confirm').value;
+      if (p1 !== p2) return showToast('Konfirmasi kata sandi tidak cocok!', 'error');
+      const btn = document.getElementById('btn-reset-submit');
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...`;
+      const { error } = await sb.auth.updateUser({ password: p1 });
+      btn.disabled = false;
+      btn.innerHTML = `<i class="fa-solid fa-key"></i> Simpan Kata Sandi Baru`;
+      if (error) return showToast('Gagal reset password: ' + error.message, 'error');
+      isRecoveryMode = false;
+      await sb.auth.signOut();
+      e.target.reset();
+      switchAuthTab('login');
+      showToast('Kata sandi berhasil diperbarui! Silakan login kembali.', 'success');
+    });
+
+    async function logout() {
+      if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+      if (realtimeChannel) { sb.removeChannel(realtimeChannel); realtimeChannel = null; }
+      await sb.auth.signOut();
+      currentUser = null;
+      clearLoginForm();
+      document.getElementById('app-view').classList.add('hidden');
+      document.getElementById('app-view').classList.remove('flex');
+      document.getElementById('auth-view').classList.remove('hidden');
+      switchAuthTab('login');
+      showToast('Berhasil keluar dari akun.', 'info');
+    }
+
+    function toggleMobileSidebar() {
+      const sbEl = document.getElementById('sidebar'), bd = document.getElementById('sidebar-backdrop');
+      const closed = sbEl.classList.contains('-translate-x-full');
+      sbEl.classList.toggle('-translate-x-full', !closed);
+      bd.classList.toggle('hidden', !closed);
+    }
+
+    async function initSession(knownUserId = null) {
+      if (isRecoveryMode) return;
+      let userId = knownUserId;
+      if (!userId) {
+        const { data: { session } } = await sb.auth.getSession();
+        if (!session) { clearLoginForm(); return; }
+        userId = session.user.id;
+      }
+      const { data: profile, error } = await sb.from('profiles').select('*').eq('id', userId).single();
+      if (error || !profile) {
+        showToast('Gagal memuat profil: ' + (error?.message || 'Profil belum terdaftar.'), 'error');
+        await sb.auth.signOut();
+        clearLoginForm();
+        return;
+      }
+      if (profile.status === 'PENDING') {
+        showToast('Akun Anda masih berstatus PENDING menunggu approval ADMIN.', 'warning');
+        await sb.auth.signOut();
+        clearLoginForm();
+        return;
+      }
+      if (['REJECTED', 'DELETED'].includes(profile.status)) {
+        showToast('Akun ini sudah tidak aktif.', 'error');
+        await sb.auth.signOut();
+        clearLoginForm();
+        return;
+      }
+      currentUser = profile;
+      currentTab = 'dashboard';
+      document.getElementById('auth-view').classList.add('hidden');
+      document.getElementById('app-view').classList.remove('hidden');
+      document.getElementById('app-view').classList.add('flex');
+      renderSidebar();
+      renderContent();
+      await refreshAllData(false);
+      setupRealtime();
+      resetIdleTimer();
+      updateRealtimeClock();
+      requestBrowserNotifPermission();
+      showToast(`Selamat datang, ${profile.full_name}!`, 'success');
+    }
+
+    function exportMutationsXLS(isMemberOnly = false) {
+      const list = getFilteredMutations(isMemberOnly);
+      if (list.length === 0) return showToast('Tidak ada data mutasi untuk diunduh pada filter ini.', 'warning');
+
+      const today = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+      const titleText = isMemberOnly ? `LAPORAN MUTASI SAYA — ${escapeHtml(currentUser.full_name)}` : 'LAPORAN SEMUA MUTASI TRANSAKSI DANAKITA';
+      const periodText = escapeHtml(getPeriodLabel());
+
+      const rowsHtml = list.map((t, i) => {
+        const bg = i % 2 === 0 ? '#FFFFFF' : '#EEF6FC';
+        const nominalStr = (t.type === 'SETORAN' ? '+' : '-') + formatRupiah(t.amount);
+        const cleanNotes = cleanTransactionText(t.notes || '-');
+        return `
+          <tr>
+            <td style="background:${bg}; text-align:center; vertical-align:middle; border:1px solid #cbd5e1; padding:8px;">${i + 1}</td>
+            <td style="background:${bg}; text-align:center; vertical-align:middle; border:1px solid #cbd5e1; padding:8px;">${formatDate(t.created_at)}</td>
+            ${isMemberOnly ? '' : `<td style="background:${bg}; text-align:center; vertical-align:middle; border:1px solid #cbd5e1; padding:8px;">${escapeHtml(getUserName(t.user_id))}</td>`}
+            <td style="background:${bg}; text-align:center; vertical-align:middle; border:1px solid #cbd5e1; padding:8px; font-weight:bold;">${escapeHtml(t.type)}</td>
+            <td style="background:${bg}; text-align:center; vertical-align:middle; border:1px solid #cbd5e1; padding:8px;">${escapeHtml(cleanNotes)}</td>
+            <td style="background:${bg}; text-align:center; vertical-align:middle; border:1px solid #cbd5e1; padding:8px; font-weight:bold;">${nominalStr}</td>
+            <td style="background:${bg}; text-align:center; vertical-align:middle; border:1px solid #cbd5e1; padding:8px; font-weight:bold;">${escapeHtml(t.status)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const colSpan = isMemberOnly ? 6 : 7;
+      const xlsHtml = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+        <head>
+          <meta charset="UTF-8" />
+          <style>
+            table { border-collapse: collapse; font-family: Arial, sans-serif; font-size: 11pt; }
+            th { background-color: #003B73; color: #FFFFFF; font-weight: bold; text-align: center; vertical-align: middle; border: 1px solid #00274d; padding: 10px 12px; }
+          </style>
+        </head>
+        <body>
+          <table>
+            <tr><td colspan="${colSpan}" style="text-align:center; font-size:14pt; font-weight:bold; color:#003B73; padding:10px;">${titleText}</td></tr>
+            <tr><td colspan="${colSpan}" style="text-align:center; font-size:10pt; color:#475569; padding-bottom:10px;">Periode: ${periodText} | Tanggal Unduh: ${escapeHtml(today)}</td></tr>
+            <tr>
+              <th style="width:45px;">NO</th>
+              <th style="width:160px;">TANGGAL</th>
+              ${isMemberOnly ? '' : '<th style="width:180px;">ANGGOTA</th>'}
+              <th style="width:110px;">TIPE</th>
+              <th style="width:240px;">CATATAN</th>
+              <th style="width:150px;">NOMINAL</th>
+              <th style="width:110px;">STATUS</th>
+            </tr>
+            ${rowsHtml}
+          </table>
+        </body>
+        </html>
+      `;
+
+      const blob = new Blob([xlsHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Mutasi_DANAKITA_${new Date().toISOString().slice(0, 10)}.xls`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Berkas Excel (.xls) berhasil diunduh!', 'success');
+    }
+
+    function printMutationsA4(isMemberOnly = false) {
+      const list = getFilteredMutations(isMemberOnly);
+      if (list.length === 0) return showToast('Tidak ada data mutasi untuk dicetak pada filter ini.', 'warning');
+
+      const today = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+      const titleText = isMemberOnly ? `LAPORAN MUTASI SAYA — ${escapeHtml(currentUser.full_name)}` : 'LAPORAN MUTASI TRANSAKSI DANAKITA';
+      const periodText = escapeHtml(getPeriodLabel());
+
+      const totalSetor = list.filter(t => t.type === 'SETORAN' && t.status === 'APPROVED').reduce((s, t) => s + Number(t.amount), 0);
+      const totalCair = list.filter(t => t.type === 'PENCAIRAN' && t.status === 'APPROVED').reduce((s, t) => s + Number(t.amount), 0);
+
+      const rowsHtml = list.map((t, i) => `
+        <tr style="background:${i % 2 === 0 ? '#FFFFFF' : '#EEF6FC'};">
+          <td>${i + 1}</td>
+          <td>${formatDate(t.created_at)}</td>
+          ${isMemberOnly ? '' : `<td>${escapeHtml(getUserName(t.user_id))}</td>`}
+          <td><strong>${escapeHtml(t.type)}</strong></td>
+          <td>${escapeHtml(cleanTransactionText(t.notes || '-'))}</td>
+          <td><strong>${t.type === 'SETORAN' ? '+' : '-'}${formatRupiah(t.amount)}</strong></td>
+          <td><strong>${escapeHtml(t.status)}</strong></td>
+        </tr>
+      `).join('');
+
+      const win = window.open('', '_blank', 'noopener,noreferrer,width=900,height=700');
+      if (!win) return showToast('Izinkan pop-up browser untuk mencetak dokumen A4.', 'warning');
+
+      win.document.write(`
+        <!DOCTYPE html>
+        <html lang="id">
+        <head>
+          <meta charset="UTF-8" />
+          <title>${titleText}</title>
+          <style>
+            @page { size: A4 portrait; margin: 14mm; }
+            body { font-family: Arial, Helvetica, sans-serif; color: #0f172a; margin: 0; padding: 0; font-size: 11px; }
+            .kop { border-bottom: 3px solid #003B73; padding-bottom: 10px; margin-bottom: 14px; text-align: center; }
+            .kop h1 { margin: 0; font-size: 20px; color: #003B73; letter-spacing: 0.5px; }
+            .kop h1 span { color: #F37021; }
+            .kop p { margin: 3px 0 0; font-size: 11px; color: #475569; }
+            .meta { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 11px; color: #334155; }
+            table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+            th { background-color: #003B73 !important; color: #FFFFFF !important; font-weight: bold; text-align: center; vertical-align: middle; border: 1px solid #00274d; padding: 8px 6px; font-size: 10.5px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            td { text-align: center; vertical-align: middle; border: 1px solid #cbd5e1; padding: 7px 6px; font-size: 10.5px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .summary { margin-top: 14px; display: flex; justify-content: flex-end; }
+            .summary table { width: 320px; }
+            .summary td { text-align: left; padding: 6px 10px; font-size: 11px; }
+            .summary td.val { text-align: right; font-weight: bold; }
+            .footer { margin-top: 28px; display: flex; justify-content: space-between; font-size: 10px; color: #64748b; }
+            .ttd { text-align: center; width: 180px; }
+            .ttd-space { height: 55px; }
+          </style>
+        </head>
+        <body>
+          <div class="kop"><h1>DANA<span>KITA</span></h1><p>${titleText}</p></div>
+          <div class="meta"><div><strong>Periode:</strong> ${periodText}</div><div><strong>Tanggal Cetak:</strong> ${escapeHtml(today)}</div></div>
+          <table>
+            <thead>
+              <tr>
+                <th style="width:32px;">NO</th>
+                <th style="width:125px;">TANGGAL</th>
+                ${isMemberOnly ? '' : '<th style="width:120px;">ANGGOTA</th>'}
+                <th style="width:82px;">TIPE</th>
+                <th>CATATAN</th>
+                <th style="width:105px;">NOMINAL</th>
+                <th style="width:82px;">STATUS</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+          <div class="summary">
+            <table>
+              <tr><td style="background:#EEF6FC;">Total Setoran (Approved)</td><td class="val" style="color:#059669;">${formatRupiah(totalSetor)}</td></tr>
+              <tr><td>Total Pencairan (Approved)</td><td class="val" style="color:#dc2626;">${formatRupiah(totalCair)}</td></tr>
+              <tr><td style="background:#003B73; color:#FFFFFF; font-weight:bold;">Selisih Bersih</td><td class="val" style="background:#003B73; color:#FFFFFF;">${formatRupiah(totalSetor - totalCair)}</td></tr>
+            </table>
+          </div>
+          <div class="footer">
+            <div>Dicetak otomatis dari sistem DANAKITA (${list.length} transaksi)</div>
+            <div class="ttd"><div>Mengetahui,</div><div class="ttd-space"></div><div style="border-top:1px solid #334155; padding-top:3px;"><strong>${escapeHtml(currentUser.full_name)}</strong> (${escapeHtml(currentUser.role)})</div></div>
+          </div>
+          <script>window.onload = function() { window.print(); };<\/script>
+        </body>
+        </html>
+      `);
+      win.document.close();
+    }
+
+    function exportMemberMutationsXLS(userId) {
+      const member = cacheProfiles.find(p => p.id === userId);
+      const memberName = member ? member.full_name : 'Anggota';
+      const memberId = member ? getMemberId(member) : '-';
+      const list = cacheTransactions.filter(t => t.user_id === userId);
+      if (list.length === 0) return showToast(`Belum ada mutasi untuk ${memberName}.`, 'warning');
+
+      const today = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+      const rowsHtml = list.map((t, i) => {
+        const bg = i % 2 === 0 ? '#FFFFFF' : '#EEF6FC';
+        const nominalStr = (t.type === 'SETORAN' ? '+' : '-') + formatRupiah(t.amount);
+        const cleanNotes = cleanTransactionText(t.notes || '-');
+        return `
+          <tr>
+            <td style="background:${bg}; text-align:center; border:1px solid #cbd5e1; padding:8px;">${i + 1}</td>
+            <td style="background:${bg}; text-align:center; border:1px solid #cbd5e1; padding:8px;">${formatDate(t.created_at)}</td>
+            <td style="background:${bg}; text-align:center; border:1px solid #cbd5e1; padding:8px; font-weight:bold;">${escapeHtml(t.type)}</td>
+            <td style="background:${bg}; text-align:center; border:1px solid #cbd5e1; padding:8px;">${escapeHtml(cleanNotes)}</td>
+            <td style="background:${bg}; text-align:center; border:1px solid #cbd5e1; padding:8px; font-weight:bold;">${nominalStr}</td>
+            <td style="background:${bg}; text-align:center; border:1px solid #cbd5e1; padding:8px; font-weight:bold;">${escapeHtml(t.status)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const xlsHtml = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+        <head><meta charset="UTF-8" /><style>table{border-collapse:collapse;font-family:Arial,sans-serif;font-size:11pt;}th{background:#003B73;color:#FFF;font-weight:bold;text-align:center;border:1px solid #00274d;padding:10px 12px;}</style></head>
+        <body><table>
+          <tr><td colspan="6" style="text-align:center;font-size:14pt;font-weight:bold;color:#003B73;padding:10px;">LAPORAN MUTASI — ${escapeHtml(memberName)} (${escapeHtml(memberId)})</td></tr>
+          <tr><td colspan="6" style="text-align:center;font-size:10pt;color:#475569;padding-bottom:10px;">Saldo Aktif: ${formatRupiah(member?.balance || 0)} | Tanggal Unduh: ${escapeHtml(today)}</td></tr>
+          <tr><th>NO</th><th>TANGGAL</th><th>TIPE</th><th>CATATAN</th><th>NOMINAL</th><th>STATUS</th></tr>
+          ${rowsHtml}
+        </table></body></html>
+      `;
+      const blob = new Blob([xlsHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Mutasi_${memberName.replace(/[^a-zA-Z0-9]+/g, '_')}_${new Date().toISOString().slice(0, 10)}.xls`;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Mutasi XLS untuk ${memberName} berhasil diunduh!`, 'success');
+    }
+
+    function printMemberMutationsA4(userId) {
+      const member = cacheProfiles.find(p => p.id === userId);
+      const memberName = member ? member.full_name : 'Anggota';
+      const memberId = member ? getMemberId(member) : '-';
+      const list = cacheTransactions.filter(t => t.user_id === userId);
+      if (list.length === 0) return showToast(`Belum ada mutasi untuk ${memberName}.`, 'warning');
+
+      const today = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+      const totalSetor = list.filter(t => t.type === 'SETORAN' && t.status === 'APPROVED').reduce((s, t) => s + Number(t.amount), 0);
+      const totalCair = list.filter(t => t.type === 'PENCAIRAN' && t.status === 'APPROVED').reduce((s, t) => s + Number(t.amount), 0);
+
+      const rowsHtml = list.map((t, i) => `
+        <tr style="background:${i % 2 === 0 ? '#FFFFFF' : '#EEF6FC'};">
+          <td>${i + 1}</td>
+          <td>${formatDate(t.created_at)}</td>
+          <td><strong>${escapeHtml(t.type)}</strong></td>
+          <td>${escapeHtml(cleanTransactionText(t.notes || '-'))}</td>
+          <td><strong>${t.type === 'SETORAN' ? '+' : '-'}${formatRupiah(t.amount)}</strong></td>
+          <td><strong>${escapeHtml(t.status)}</strong></td>
+        </tr>
+      `).join('');
+
+      const win = window.open('', '_blank', 'noopener,noreferrer,width=900,height=700');
+      if (!win) return showToast('Izinkan pop-up browser untuk mencetak dokumen A4.', 'warning');
+
+      win.document.write(`
+        <!DOCTYPE html><html lang="id"><head><meta charset="UTF-8" /><title>Mutasi ${escapeHtml(memberName)}</title>
+        <style>
+          @page{size:A4 portrait;margin:14mm;}
+          body{font-family:Arial,Helvetica,sans-serif;color:#0f172a;margin:0;padding:0;font-size:11px;}
+          .kop{border-bottom:3px solid #003B73;padding-bottom:10px;margin-bottom:14px;text-align:center;}
+          .kop h1{margin:0;font-size:20px;color:#003B73;} .kop h1 span{color:#F37021;}
+          .kop p{margin:3px 0 0;font-size:11px;color:#475569;}
+          .meta{display:flex;justify-content:space-between;margin-bottom:12px;font-size:11px;color:#334155;}
+          table{width:100%;border-collapse:collapse;margin-top:6px;}
+          th{background:#003B73!important;color:#FFF!important;font-weight:bold;text-align:center;border:1px solid #00274d;padding:8px 6px;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+          td{text-align:center;border:1px solid #cbd5e1;padding:7px 6px;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+          .summary{margin-top:14px;display:flex;justify-content:flex-end;} .summary table{width:320px;} .summary td{text-align:left;padding:6px 10px;} .summary td.val{text-align:right;font-weight:bold;}
+        </style></head><body>
+          <div class="kop"><h1>DANA<span>KITA</span></h1><p>LAPORAN MUTASI ANGGOTA — ${escapeHtml(memberName)} (${escapeHtml(memberId)})</p></div>
+          <div class="meta"><div><strong>Saldo Aktif:</strong> ${formatRupiah(member?.balance || 0)}</div><div><strong>Tanggal Cetak:</strong> ${escapeHtml(today)}</div></div>
+          <table><thead><tr><th>NO</th><th>TANGGAL</th><th>TIPE</th><th>CATATAN</th><th>NOMINAL</th><th>STATUS</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+          <div class="summary"><table>
+            <tr><td style="background:#EEF6FC;">Total Setoran (Approved)</td><td class="val" style="color:#059669;">${formatRupiah(totalSetor)}</td></tr>
+            <tr><td>Total Pencairan (Approved)</td><td class="val" style="color:#dc2626;">${formatRupiah(totalCair)}</td></tr>
+            <tr><td style="background:#003B73;color:#FFF;font-weight:bold;">Selisih Bersih</td><td class="val" style="background:#003B73;color:#FFF;">${formatRupiah(totalSetor - totalCair)}</td></tr>
+          </table></div>
+          <script>window.onload=function(){window.print();};<\/script>
+        </body></html>
+      `);
+      win.document.close();
+    }
+
+    function playNotifSound() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.35);
+      } catch (_) {}
+    }
+
+    function pushNotif(title, desc, toastType = 'info') {
+      showToast(`${title} — ${desc}`, toastType);
+      playNotifSound();
+      showSystemNotif(title, desc);
+    }
+
+    function setupRealtime() {
+      if (realtimeChannel) sb.removeChannel(realtimeChannel);
+      realtimeChannel = sb.channel('danakita-prod-rt')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, (payload) => {
+          if (!currentUser) return;
+          if (currentUser.role === 'ADMIN') {
+            if (payload.eventType === 'INSERT') {
+              pushNotif('Pendaftar Baru', `${payload.new.full_name || 'Anggota baru'} menunggu persetujuan.`, 'warning');
+            } else if (payload.eventType === 'UPDATE' && payload.new.status === 'DELETION_REQUESTED' && payload.old?.status !== 'DELETION_REQUESTED') {
+              pushNotif('Ajuan Hapus Akun', `${payload.new.full_name || 'Anggota'} mengajukan penghapusan akun.`, 'warning');
+            }
+          } else if (currentUser.role === 'ANGGOTA' && payload.new?.id === currentUser.id) {
+            if (payload.eventType === 'UPDATE' && payload.new.status !== payload.old?.status) {
+              pushNotif('Status Akun Diperbarui', `Status akun Anda sekarang: ${payload.new.status}`, 'info');
+            }
+          }
+          refreshAllData(false);
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, (payload) => {
+          if (!currentUser) return;
+          if (currentUser.role === 'ADMIN' && payload.eventType === 'INSERT') {
+            pushNotif(`Pengajuan ${payload.new.type}`, `Nominal ${formatRupiah(payload.new.amount)} menunggu persetujuan.`, 'info');
+          } else if (currentUser.role === 'ANGGOTA' && payload.new?.user_id === currentUser.id && payload.eventType === 'UPDATE') {
+            if (payload.new.status !== payload.old?.status) {
+              const ok = payload.new.status === 'APPROVED';
+              pushNotif(`${payload.new.type} ${payload.new.status}`, `Nominal ${formatRupiah(payload.new.amount)} telah ${ok ? 'DISETUJUI' : 'DITOLAK'}.`, ok ? 'success' : 'error');
+            }
+          }
+          refreshAllData(false);
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'deduction_proposals' }, (payload) => {
+          if (!currentUser) return;
+          if (currentUser.role === 'ANGGOTA' && payload.eventType === 'INSERT') {
+            pushNotif('Usulan PTS Baru', `${payload.new.title} (${formatRupiah(payload.new.amount)}) menunggu persetujuan Anda.`, 'info');
+          }
+          refreshAllData(false);
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'deduction_approvals' }, () => { if (currentUser) refreshAllData(false); })
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'announcements' }, (payload) => {
+          if (!currentUser) return;
+          pushNotif(`Pengumuman: ${payload.new.title}`, (payload.new.content || '').slice(0, 100), 'info');
+          refreshAllData(false);
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'pengajuan_ganti_nomor' }, (payload) => {
+          if (!currentUser) return;
+          if (payload.eventType === 'INSERT') {
+            if (currentUser.role === 'ADMIN') {
+              pushNotif('Ajuan Ganti Nomor', `${payload.new.nama_anggota || 'Anggota'} mengajukan ganti nomor.`, 'warning');
+            } else if (currentUser.role === 'ANGGOTA' && payload.new.user_id !== currentUser.id) {
+              pushNotif('Persetujuan Ganti Nomor', `${payload.new.nama_anggota || 'Anggota'} mengajukan ganti nomor ke ${payload.new.nomor_baru}. Mohon approve.`, 'info');
+            }
+          }
+          refreshAllData(false);
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'audit_logs' }, () => { if (currentUser) refreshAllData(false); })
+        .subscribe((status) => {
+          const ok = status === 'SUBSCRIBED';
+          const rtText = document.getElementById('rt-text');
+          const rtDot = document.getElementById('rt-dot');
+          if (rtText) rtText.textContent = ok ? 'Realtime Aktif' : 'Menghubungkan...';
+          if (rtDot) rtDot.className = `w-2 h-2 rounded-full ${ok ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`;
+        });
+    }
+
+    async function refreshAllData(notify = false) {
+      if (!currentUser || isRefreshingData) return;
+      isRefreshingData = true;
+      try {
+        if (currentUser.role === 'ANGGOTA') {
+          const [{ data: me }, { data: txs }, { data: props }, { data: apps }, { data: anns }, { data: dir }, phoneRes] = await Promise.all([
+            sb.from('profiles').select('*').eq('id', currentUser.id).single(),
+            sb.from('transactions').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false }),
+            sb.from('deduction_proposals').select('*').order('created_at', { ascending: false }),
+            sb.from('deduction_approvals').select('*').eq('user_id', currentUser.id),
+            sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(20),
+            sb.rpc('get_member_directory'),
+            sb.from('pengajuan_ganti_nomor').select('*').order('created_at', { ascending: false })
+          ]);
+          if (me) currentUser = me;
+          const dirList = Array.isArray(dir) ? dir : [];
+          cacheProfiles = dirList.length > 0 ? dirList : (me ? [me] : []);
+          cacheTransactions = txs || [];
+          cacheDeductionProposals = props || [];
+          cacheDeductionApprovals = apps || [];
+          cacheAnnouncements = anns || [];
+          cachePhoneRequests = phoneRes?.data || [];
+        } else if (currentUser.role === 'ADMIN') {
+          const [{ data: profs }, { data: txs }, { data: props }, { data: apps }, { data: anns }, phoneRes] = await Promise.all([
+            sb.from('profiles').select('*').order('full_name', { ascending: true }),
+            sb.from('transactions').select('*').order('created_at', { ascending: false }),
+            sb.from('deduction_proposals').select('*').order('created_at', { ascending: false }),
+            sb.from('deduction_approvals').select('*'),
+            sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(20),
+            sb.from('pengajuan_ganti_nomor').select('*').order('created_at', { ascending: false })
+          ]);
+          cacheProfiles = profs || [];
+          cacheTransactions = txs || [];
+          cacheDeductionProposals = props || [];
+          cacheDeductionApprovals = apps || [];
+          cacheAnnouncements = anns || [];
+          cachePhoneRequests = phoneRes?.data || [];
+          const me = cacheProfiles.find(p => p.id === currentUser.id);
+          if (me) currentUser = me;
+        } else {
+          const [{ data: profs }, { data: txs }, { data: logs }, { data: props }, { data: apps }, { data: anns }, phoneRes] = await Promise.all([
+            sb.from('profiles').select('*').order('full_name', { ascending: true }),
+            sb.from('transactions').select('*').order('created_at', { ascending: false }),
+            sb.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(150),
+            sb.from('deduction_proposals').select('*').order('created_at', { ascending: false }),
+            sb.from('deduction_approvals').select('*'),
+            sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(20),
+            sb.from('pengajuan_ganti_nomor').select('*').order('created_at', { ascending: false })
+          ]);
+          cacheProfiles = profs || [];
+          cacheTransactions = txs || [];
+          cacheAuditLogs = logs || [];
+          cacheDeductionProposals = props || [];
+          cacheDeductionApprovals = apps || [];
+          cacheAnnouncements = anns || [];
+          cachePhoneRequests = phoneRes?.data || [];
+          const me = cacheProfiles.find(p => p.id === currentUser.id);
+          if (me) currentUser = me;
+        }
+        renderSidebar();
+        renderContent();
+        if (notify) showToast('Data diperbarui.', 'info');
+      } finally {
+        isRefreshingData = false;
+      }
+    }
+
+    function setTab(tab) {
+      currentTab = tab;
+      if (tab === 'member_list') {
+        markMemberListSeen();
+      }
+      filterStatus = 'all';
+      filterType = 'all';
+      filterStartDate = '';
+      filterEndDate = '';
+      memberSearchQuery = '';
+      if (window.innerWidth < 1024) {
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+        document.getElementById('sidebar-backdrop').classList.add('hidden');
+      }
+      renderSidebar();
+      renderContent();
+    }
+
+    const getUserName = (id) => cacheProfiles.find(p => p.id === id)?.full_name || 'Pengguna';
+
+    function renderSidebar() {
+      if (!currentUser) return;
+      const avatarEl = document.getElementById('sidebar-avatar');
+      if (currentUser.avatar_url) {
+        avatarEl.innerHTML = `<img src="${escapeHtml(currentUser.avatar_url)}" alt="Foto" class="w-full h-full object-cover rounded-xl" />`;
+      } else {
+        avatarEl.textContent = getInitials(currentUser.full_name);
+      }
+      document.getElementById('sidebar-user-name').textContent = currentUser.full_name;
+      document.getElementById('sidebar-user-role').textContent = currentUser.role;
+      document.getElementById('sidebar-account-info').innerHTML = `
+        <span>No. ID: <strong class="text-white font-mono">${escapeHtml(getMemberId(currentUser))}</strong></span>
+        <span class="font-bold text-emerald-300">${escapeHtml(currentUser.status)}</span>
+      `;
+
+      const mobBadge = document.getElementById('mobile-role-badge');
+      mobBadge.textContent = currentUser.role;
+      mobBadge.className = 'ml-1.5 text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase ' + (currentUser.role === 'ADMIN' ? 'bg-dkorange-500 text-white' : currentUser.role === 'AUDIT' ? 'bg-emerald-500 text-white' : 'bg-white/20 text-white');
+
+      const pendingUsers = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'PENDING').length;
+      const pendingDel = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'DELETION_REQUESTED').length;
+      const pendingSetor = cacheTransactions.filter(t => t.type === 'SETORAN' && t.status === 'PENDING').length;
+      const pendingCair = cacheTransactions.filter(t => t.type === 'PENCAIRAN' && t.status === 'PENDING').length;
+      const pendingMyTrx = cacheTransactions.filter(t => t.status === 'PENDING').length;
+      const pendingPtsAdmin = cacheDeductionProposals.filter(p => p.status === 'PENDING').length;
+      const pendingPtsMember = cacheDeductionApprovals.filter(a => a.user_id === currentUser.id && !a.approved).length;
+      const activeMembersCount = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE').length;
+      const memberListBadge = isMemberListSeen() ? 0 : activeMembersCount;
+      const pendingPhoneBadge = getPendingPhoneApproveCountForUser();
+
+      updateTopNotepadBadge();
+
+      let nav = [];
+      if (currentUser.role === 'ANGGOTA') {
+        nav = [
+          { id: 'dashboard', label: 'Kartu Saldo & Ringkasan', icon: 'fa-wallet' },
+          { id: 'member_list', label: 'Daftar Anggota DANAKITA', icon: 'fa-address-book' },
+          { id: 'transfer_saldo', label: 'Transfer Antar ID', icon: 'fa-right-left' },
+          { id: 'deposit', label: 'Setor Tabungan', icon: 'fa-circle-arrow-down' },
+          { id: 'withdraw', label: 'Ajukan Pencairan', icon: 'fa-circle-arrow-up' },
+          { id: 'status_tracking', label: 'Status Pengajuan', icon: 'fa-hourglass-half', badge: pendingMyTrx },
+          { id: 'pts_consent', label: 'Patungan Sosial (PTS)', icon: 'fa-hand-holding-heart', badge: pendingPtsMember },
+          { id: 'phone_change', label: 'Ganti Nomor & Approve', icon: 'fa-phone-flip', badge: pendingPhoneBadge },
+          { id: 'mutations', label: 'Mutasi Saya', icon: 'fa-list-check' },
+          { id: 'delete_account', label: 'Ajukan Hapus Akun', icon: 'fa-user-xmark' }
+        ];
+      } else if (currentUser.role === 'ADMIN') {
+        nav = [
+          { id: 'dashboard', label: 'Dashboard Admin', icon: 'fa-gauge-high' },
+          { id: 'member_list', label: 'Daftar Seluruh Anggota', icon: 'fa-address-book', badge: memberListBadge },
+          { id: 'approve_users', label: 'Approval Anggota', icon: 'fa-user-check', badge: pendingUsers },
+          { id: 'approve_deposits', label: 'Approval Setoran', icon: 'fa-hand-holding-dollar', badge: pendingSetor },
+          { id: 'approve_withdrawals', label: 'Proses Pencairan', icon: 'fa-money-bill-transfer', badge: pendingCair },
+          { id: 'pts_manage', label: 'Patungan Sosial (PTS)', icon: 'fa-hand-holding-heart', badge: pendingPtsAdmin },
+          { id: 'approve_phone', label: 'Approval Ganti Nomor', icon: 'fa-phone-flip', badge: pendingPhoneBadge },
+          { id: 'approve_deletions', label: 'Approval Hapus Akun', icon: 'fa-user-slash', badge: pendingDel },
+          { id: 'anggota_purna', label: 'Anggota Purna', icon: 'fa-box-archive', badge: 0 },
+          { id: 'all_mutations', label: 'Semua Mutasi', icon: 'fa-receipt' }
+        ];
+      } else {
+        nav = [
+          { id: 'dashboard', label: 'Overview Pengawasan', icon: 'fa-shield-halved' },
+          { id: 'audit_logs', label: 'Audit Trail (Log)', icon: 'fa-clock-rotate-left', badge: cacheAuditLogs.length },
+          { id: 'audit_members', label: 'Data Anggota & Saldo', icon: 'fa-users' },
+          { id: 'all_mutations', label: 'Semua Mutasi', icon: 'fa-receipt' }
+        ];
+      }
+
+      nav.push({ id: 'settings', label: 'Pengaturan Profil & Tema', icon: 'fa-gear' });
+
+      document.getElementById('sidebar-nav').innerHTML = nav.map(item => {
+        const active = currentTab === item.id;
+        return `<button onclick="setTab('${item.id}')" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${active ? 'btn-3d-orange text-white' : 'text-blue-100/80 hover:bg-white/10 hover:text-white'}"><span class="flex items-center gap-3"><i class="fa-solid ${item.icon} w-4 text-center"></i><span>${item.label}</span></span>${item.badge > 0 ? `<span class="px-2 py-0.5 text-[10px] font-black rounded-full ${active ? 'bg-white text-dkorange-600' : 'bg-dkorange-500 text-white'}">${item.badge}</span>` : ''}</button>`;
+      }).join('');
+    }
+
+    function renderContent() {
+      if (!currentUser) return;
+      const c = document.getElementById('main-content'), title = document.getElementById('page-title'), sub = document.getElementById('page-subtitle');
+      if (currentTab === 'settings') {
+        title.textContent = 'Pengaturan Profil & Tema';
+        sub.textContent = 'Kelola informasi akun, foto profil, kata sandi, dan tampilan aplikasi Anda.';
+        c.innerHTML = viewProfileSettings();
+        return;
+      }
+      if (currentTab === 'announcements') {
+        title.textContent = currentUser.role === 'ADMIN' ? 'Notepad Berita Admin' : 'Papan Pengumuman';
+        sub.textContent = currentUser.role === 'ADMIN'
+          ? 'Tulis pengumuman atau pemberitahuan PTS untuk dikirim ke seluruh anggota atau pengecualian tertentu.'
+          : 'Informasi dan pemberitahuan terbaru dari pengelola.';
+        c.innerHTML = viewAnnouncements();
+        return;
+      }
+
+      if (currentUser.role === 'ANGGOTA') {
+        if (currentTab === 'dashboard') { title.textContent = 'Ringkasan Anggota'; sub.textContent = `Selamat datang kembali, ${currentUser.full_name}.`; c.innerHTML = viewAnggotaDashboard(); }
+        else if (currentTab === 'member_list') { title.textContent = 'Daftar Anggota DANAKITA'; sub.textContent = 'Lihat No. ID & nama seluruh anggota aktif untuk memudahkan transaksi antar ID.'; c.innerHTML = viewAnggotaMemberList(); }
+        else if (currentTab === 'transfer_saldo') { title.textContent = 'Transfer Saldo Antar ID'; sub.textContent = 'Kirim saldo langsung ke No. ID (Nomor HP) anggota lain. Otomatis masuk ke saldo penerima.'; c.innerHTML = viewAnggotaTransferSaldo(); }
+        else if (currentTab === 'deposit') { title.textContent = 'Setor Tabungan Baru'; sub.textContent = 'Setoran akan berstatus PENDING hingga disetujui ADMIN.'; c.innerHTML = viewAnggotaDeposit(); }
+        else if (currentTab === 'withdraw') { title.textContent = 'Pengajuan Pencairan Dana'; sub.textContent = 'Ajukan penarikan dana ke rekening tujuan Anda.'; c.innerHTML = viewAnggotaWithdraw(); }
+        else if (currentTab === 'status_tracking') { title.textContent = 'Status Pencairan & Penyetoran'; sub.textContent = 'Cek apakah pengajuan Anda masih PENDING atau sudah disetujui ADMIN agar tidak terjadi dobel.'; c.innerHTML = viewAnggotaStatusTracking(); }
+        else if (currentTab === 'pts_consent') { title.textContent = 'Patungan Sosial'; sub.textContent = 'Menyetujui PTS akan otomatis memotong saldo Anda sesuai kesepakatan.'; c.innerHTML = viewAnggotaPtsConsent(); }
+        else if (currentTab === 'phone_change') { title.textContent = 'Ganti Nomor & Persetujuan'; sub.textContent = 'Ajukan perubahan nomor Anda atau klik Approve untuk perubahan nomor anggota lain.'; c.innerHTML = viewAnggotaPhoneChange(); }
+        else if (currentTab === 'mutations') { title.textContent = 'Monitoring Mutasi Saya'; sub.textContent = 'Riwayat lengkap mutasi, transfer, setoran, dan pencairan milik Anda.'; c.innerHTML = viewAnggotaMutations(); }
+        else if (currentTab === 'delete_account') { title.textContent = 'Ajukan Hapus Akun'; sub.textContent = 'Penghapusan akun hanya diizinkan jika saldo tepat Rp 0.'; c.innerHTML = viewAnggotaDeleteAccount(); }
+      } else if (currentUser.role === 'ADMIN') {
+        if (currentTab === 'dashboard') { title.textContent = 'Dashboard Pengelola (ADMIN)'; sub.textContent = 'Kontrol kas, persetujuan anggota, dan verifikasi transaksi.'; c.innerHTML = viewAdminDashboard(); }
+        else if (currentTab === 'member_list') { title.textContent = 'Daftar Seluruh Anggota'; sub.textContent = 'Nomor urut, No. ID (Nomor HP permanen), dan nama seluruh anggota.'; c.innerHTML = viewAdminMemberList(); }
+        else if (currentTab === 'approve_users') { title.textContent = 'Approval Pendaftaran Anggota'; sub.textContent = 'Setujui atau tolak calon anggota baru. No. ID permanen (tidak bisa diubah).'; c.innerHTML = viewAdminApproveUsers(); }
+        else if (currentTab === 'approve_deposits') { title.textContent = 'Approval Setoran Dana'; sub.textContent = 'Verifikasi setoran anggota.'; c.innerHTML = viewAdminApproveTransactions('SETORAN'); }
+        else if (currentTab === 'approve_withdrawals') { title.textContent = 'Approval & Proses Pencairan'; sub.textContent = 'Verifikasi saldo anggota sebelum menyetujui pencairan.'; c.innerHTML = viewAdminApproveTransactions('PENCAIRAN'); }
+        else if (currentTab === 'pts_manage') { title.textContent = 'Patungan Sosial (PTS)'; sub.textContent = 'Saldo otomatis terpotong saat masing-masing anggota menyetujui PTS.'; c.innerHTML = viewAdminPtsManage(); }
+        else if (currentTab === 'approve_phone') { title.textContent = 'Approval Ganti Nomor'; sub.textContent = 'Setujui perubahan nomor setelah disetujui (Approve) oleh seluruh anggota aktif.'; c.innerHTML = viewAdminApprovePhone(); }
+        else if (currentTab === 'approve_deletions') { title.textContent = 'Approval Hapus Akun Anggota'; sub.textContent = 'Hanya anggota dengan saldo tepat Rp 0 yang dapat dihapus.'; c.innerHTML = viewAdminApproveDeletions(); }
+        else if (currentTab === 'anggota_purna') { title.textContent = 'Anggota Purna (Arsip)'; sub.textContent = 'Daftar arsip anggota yang telah disetujui keluar / dihapus dari keanggotaan aktif.'; c.innerHTML = viewAdminAnggotaPurna(); }
+        else if (currentTab === 'all_mutations') { title.textContent = 'Monitoring Semua Mutasi'; sub.textContent = 'Seluruh catatan transaksi anggota.'; c.innerHTML = viewAllMutationsTable(); }
+      } else {
+        if (currentTab === 'dashboard') { title.textContent = 'Dashboard Pengawas (AUDIT)'; sub.textContent = 'Mode Read-Only penuh untuk transparansi dan pencegahan kecurangan.'; c.innerHTML = viewAuditDashboard(); }
+        else if (currentTab === 'audit_logs') { title.textContent = 'Audit Trail (Log Aktivitas)'; sub.textContent = 'Rekam jejak otomatis setiap perubahan data.'; c.innerHTML = viewAuditLogs(false); }
+        else if (currentTab === 'audit_members') { title.textContent = 'Data Anggota & Saldo (Read-Only)'; sub.textContent = 'Pantau seluruh saldo dan status akun anggota.'; c.innerHTML = viewAuditMembers(); }
+        else if (currentTab === 'all_mutations') { title.textContent = 'Seluruh Mutasi Transaksi (Read-Only)'; sub.textContent = 'Pemeriksaan silang transaksi seluruh anggota.'; c.innerHTML = viewAllMutationsTable(); }
+      }
+    }
+
+    function viewAdminMemberList() {
+      const anggota = cacheProfiles
+        .filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE')
+        .sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || ''), 'id'));
+
+      const q = memberSearchQuery.trim().toLowerCase();
+      const filtered = q
+        ? anggota.filter(u =>
+            String(u.full_name || '').toLowerCase().includes(q) ||
+            String(getMemberId(u)).toLowerCase().includes(q)
+          )
+        : anggota;
+
+      return `
+        <div class="glass-panel rounded-3xl border border-white overflow-hidden">
+          <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-extrabold text-dkblue-900">Daftar Seluruh Anggota (${filtered.length})</h3>
+              <p class="text-xs text-slate-500 mt-0.5">No. ID menggunakan nomor HP pendaftaran &amp; bersifat permanen (terkunci dari edit admin).</p>
+            </div>
+            <div class="relative w-full sm:w-72">
+              <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+              <input type="text" value="${escapeHtml(memberSearchQuery)}" oninput="memberSearchQuery=this.value; renderContent();" placeholder="Cari nama atau No. ID..." class="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-300 text-xs bg-white outline-none focus:ring-2 focus:ring-dkblue-600" />
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+                <tr>
+                  <th class="px-4 py-3.5 w-14 text-center">No</th>
+                  <th class="px-4 py-3.5 w-40">ID (No. HP)</th>
+                  <th class="px-4 py-3.5">Nama Anggota</th>
+                  <th class="px-4 py-3.5 text-right">Saldo Aktif</th>
+                  <th class="px-4 py-3.5 text-center">Status</th>
+                  <th class="px-4 py-3.5 text-right">Mutasi Anggota</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${filtered.length === 0 ? `<tr><td colspan="6" class="text-center py-8 text-slate-400">Tidak ada data anggota yang cocok.</td></tr>` : filtered.map((u, idx) => `
+                  <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3.5 text-center font-bold text-slate-500">${idx + 1}</td>
+                    <td class="px-4 py-3.5 font-mono font-extrabold text-dkblue-800">${escapeHtml(getMemberId(u))}</td>
+                    <td class="px-4 py-3.5 font-bold text-slate-900">${escapeHtml(u.full_name)}</td>
+                    <td class="px-4 py-3.5 text-right font-extrabold text-dkblue-900 whitespace-nowrap">${formatRupiah(u.balance)}</td>
+                    <td class="px-4 py-3.5 text-center">${statusBadge(u.status)}</td>
+                    <td class="px-4 py-3.5 text-right whitespace-nowrap">
+                      <button onclick="printMemberMutationsA4('${u.id}')" class="px-2.5 py-1.5 rounded-lg bg-dkblue-800 hover:bg-dkblue-900 text-white text-[11px] font-bold mr-1" title="Cetak Mutasi A4"><i class="fa-solid fa-print mr-1"></i>A4</button>
+                      <button onclick="exportMemberMutationsXLS('${u.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold" title="Unduh Mutasi XLS"><i class="fa-solid fa-file-excel mr-1"></i>XLS</button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function viewAnggotaMemberList() {
+      const anggota = cacheProfiles
+        .filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE')
+        .sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || ''), 'id'));
+
+      const q = memberSearchQuery.trim().toLowerCase();
+      const filtered = q
+        ? anggota.filter(u =>
+            String(u.full_name || '').toLowerCase().includes(q) ||
+            String(getMemberId(u)).toLowerCase().includes(q)
+          )
+        : anggota;
+
+      return `
+        <div class="glass-panel rounded-3xl border border-white overflow-hidden">
+          <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-extrabold text-dkblue-900">Daftar Anggota Aktif DANAKITA (${filtered.length})</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Klik tombol <strong>Transfer</strong> pada anggota yang ingin Anda tuju agar No. ID terisi otomatis.</p>
+            </div>
+            <div class="relative w-full sm:w-72">
+              <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+              <input type="text" value="${escapeHtml(memberSearchQuery)}" oninput="memberSearchQuery=this.value; renderContent();" placeholder="Cari nama atau No. ID..." class="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-300 text-xs bg-white outline-none focus:ring-2 focus:ring-dkblue-600" />
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+                <tr>
+                  <th class="px-4 py-3.5 w-14 text-center">No</th>
+                  <th class="px-4 py-3.5 w-44">ID (No. HP)</th>
+                  <th class="px-4 py-3.5">Nama Anggota</th>
+                  <th class="px-4 py-3.5 text-center">Status</th>
+                  <th class="px-4 py-3.5 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${filtered.length === 0 ? `<tr><td colspan="5" class="text-center py-8 text-slate-400">Tidak ada data anggota yang cocok.</td></tr>` : filtered.map((u, idx) => {
+                  const rid = getMemberId(u);
+                  const isMe = u.id === currentUser.id;
+                  return `
+                    <tr class="hover:bg-slate-50">
+                      <td class="px-4 py-3.5 text-center font-bold text-slate-500">${idx + 1}</td>
+                      <td class="px-4 py-3.5 font-mono font-extrabold text-dkblue-800">${escapeHtml(rid)}</td>
+                      <td class="px-4 py-3.5 font-bold text-slate-900">${escapeHtml(u.full_name)} ${isMe ? `<span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-dkblue-100 text-dkblue-800">Anda</span>` : ''}</td>
+                      <td class="px-4 py-3.5 text-center">${statusBadge(u.status)}</td>
+                      <td class="px-4 py-3.5 text-right whitespace-nowrap">
+                        ${isMe
+                          ? `<span class="text-[11px] font-semibold text-slate-400">Akun Saya</span>`
+                          : `<button type="button" onclick="quickTransferTo('${escapeHtml(rid)}')" class="px-3 py-1.5 rounded-lg btn-3d-orange text-white text-xs font-bold"><i class="fa-solid fa-paper-plane mr-1"></i>Transfer</button>`
+                        }
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function quickTransferTo(targetId) {
+      setTab('transfer_saldo');
+      setTimeout(() => {
+        const sel = document.getElementById('trf-target-id');
+        if (sel) {
+          sel.value = targetId;
+          previewTransferTarget();
+        }
+      }, 50);
+    }
+
+    function viewAnggotaTransferSaldo() {
+      const myId = getMemberId(currentUser);
+      const recipients = cacheProfiles
+        .filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE' && u.id !== currentUser.id)
+        .sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || ''), 'id'));
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 glass-panel rounded-3xl border border-white p-6 sm:p-8 space-y-5">
+            <div class="p-4 rounded-2xl bg-dkblue-50 border border-dkblue-100 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p class="text-[11px] font-bold text-dkblue-700 uppercase">No. ID Rekening Anda</p>
+                <p class="text-base font-mono font-black text-dkblue-900">${escapeHtml(myId)}</p>
+              </div>
+              <div class="text-right">
+                <p class="text-[11px] font-bold text-dkblue-700 uppercase">Saldo Tersedia</p>
+                <p class="text-xl font-black text-dkblue-900">${formatRupiah(currentUser.balance)}</p>
+              </div>
+            </div>
+
+            <form onsubmit="handleTransferSaldo(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Pilih Rekening / ID Tujuan (Nomor &amp; Nama Anggota)</label>
+                <select id="trf-target-id" required onchange="previewTransferTarget()" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm font-bold outline-none bg-white">
+                  <option value="">-- Pilih Nomor ID &amp; Nama Anggota Tujuan --</option>
+                  ${recipients.map(r => {
+                    const rid = getMemberId(r);
+                    return `<option value="${escapeHtml(rid)}">${escapeHtml(rid)} — ${escapeHtml(r.full_name)}</option>`;
+                  }).join('')}
+                </select>
+                <p id="trf-target-preview" class="text-xs text-slate-500 mt-1.5">Pilih nomor &amp; nama anggota dari daftar di atas atau klik kartu anggota di samping (tidak perlu ketik manual).</p>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Nominal Transfer (Rp)</label>
+                <input type="text" inputmode="numeric" id="trf-amount" required oninput="formatRupiahInput(this)" placeholder="Contoh: 100.000" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-lg font-extrabold outline-none bg-white" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Catatan (Opsional)</label>
+                <input type="text" id="trf-notes" placeholder="Contoh: Patungan / Ganti uang kas" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm outline-none bg-white" />
+              </div>
+
+              <button type="submit" id="btn-trf-submit" class="w-full py-3 btn-3d-orange text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2">
+                <i class="fa-solid fa-paper-plane"></i> Kirim Saldo Sekarang (Otomatis Masuk)
+              </button>
+            </form>
+          </div>
+
+          <div class="glass-panel rounded-3xl border border-white p-6 space-y-3">
+            <h3 class="font-extrabold text-dkblue-900 text-sm flex items-center gap-2">
+              <i class="fa-solid fa-address-book text-dkorange-500"></i> Daftar Anggota Aktif (${recipients.length})
+            </h3>
+            <p class="text-xs text-slate-500">Pilih langsung dari daftar di bawah — nama &amp; nomor HP terlihat, tidak perlu ketik manual.</p>
+            <div class="relative">
+              <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i>
+              <input type="text" oninput="filterTransferDir(this.value)" placeholder="Cari nama atau No. HP..." class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white outline-none focus:ring-2 focus:ring-dkblue-600" />
+            </div>
+            <div id="trf-dir-list" class="space-y-2 max-h-80 overflow-y-auto custom-scrollbar pr-1">
+              ${recipients.length === 0 ? `<p class="text-xs text-slate-400 py-4 text-center">Belum ada anggota aktif lain.</p>` : recipients.map(r => {
+                const rid = getMemberId(r);
+                return `
+                  <button type="button" data-search="${escapeHtml((r.full_name + ' ' + rid).toLowerCase())}" onclick="selectTransferTarget('${escapeHtml(rid)}')" class="trf-dir-item w-full text-left p-3 rounded-2xl bg-white border border-slate-200 hover:border-dkblue-500 hover:bg-dkblue-50/40 transition flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <p class="text-xs font-extrabold text-slate-800 truncate">${escapeHtml(r.full_name)}</p>
+                      <p class="text-[11px] font-mono font-bold text-dkblue-700 mt-0.5">${escapeHtml(rid)}</p>
+                    </div>
+                    <span class="px-2 py-1 rounded-lg bg-dkorange-50 text-dkorange-600 text-[10px] font-bold shrink-0">Pilih</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectTransferTarget(id) {
+      const inp = document.getElementById('trf-target-id');
+      if (inp) { inp.value = id; previewTransferTarget(); }
+    }
+
+    function filterTransferDir(query) {
+      const q = String(query || '').trim().toLowerCase();
+      document.querySelectorAll('#trf-dir-list .trf-dir-item').forEach(btn => {
+        const hay = btn.getAttribute('data-search') || '';
+        btn.style.display = (!q || hay.includes(q)) ? '' : 'none';
+      });
+    }
+
+    function previewTransferTarget() {
+      const raw = normalizePhoneId(document.getElementById('trf-target-id')?.value || '');
+      const el = document.getElementById('trf-target-preview');
+      if (!el) return;
+      if (!raw) {
+        el.className = 'text-xs text-slate-500 mt-1.5';
+        el.textContent = 'Pilih nomor & nama anggota dari daftar di atas atau klik kartu anggota di samping.';
+        return;
+      }
+      if (raw === normalizePhoneId(getMemberId(currentUser))) {
+        el.className = 'text-xs font-bold text-rose-600 mt-1.5';
+        el.textContent = 'Tidak bisa transfer ke No. ID sendiri.';
+        return;
+      }
+      const match = cacheProfiles.find(u => normalizePhoneId(getMemberId(u)) === raw);
+      if (match) {
+        el.className = 'text-xs font-bold text-emerald-700 mt-1.5';
+        el.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i>Penerima: ${escapeHtml(match.full_name)} (${escapeHtml(raw)})`;
+      } else {
+        el.className = 'text-xs text-amber-700 mt-1.5';
+        el.textContent = 'Nama penerima belum muncul di cache lokal; akan divalidasi saat kirim.';
+      }
+    }
+
+    async function handleTransferSaldo(e) {
+      e.preventDefault();
+      const targetId = normalizePhoneId(document.getElementById('trf-target-id').value);
+      const amount = parseRupiahInput(document.getElementById('trf-amount').value);
+      const notes = document.getElementById('trf-notes').value.trim();
+
+      if (!targetId) return showToast('No. ID tujuan wajib diisi.', 'warning');
+      if (targetId === normalizePhoneId(getMemberId(currentUser))) return showToast('Tidak bisa transfer ke ID sendiri.', 'error');
+      if (amount < 1000) return showToast('Minimal transfer Rp 1.000.', 'warning');
+      if (amount > Number(currentUser.balance)) return showToast('Saldo tidak mencukupi.', 'error');
+
+      const btn = document.getElementById('btn-trf-submit');
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Memproses...`;
+
+      const { data, error } = await sb.rpc('transfer_saldo_antar_id', {
+        p_target_id: targetId,
+        p_amount: amount,
+        p_notes: notes || null
+      });
+
+      btn.disabled = false;
+      btn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> Kirim Saldo Sekarang (Otomatis Masuk)`;
+
+      if (error) return showToast('Transfer gagal: ' + error.message + ' — Saldo Anda aman (tidak terpotong & tidak PENDING), silakan coba ulang.', 'error');
+      if (data && data.ok === false) return showToast((data.message || 'Transfer gagal.') + ' — Saldo Anda aman (tidak terpotong & tidak PENDING), silakan coba ulang.', 'error');
+
+      showToast(data?.message || `Transfer ${formatRupiah(amount)} ke ${targetId} berhasil!`, 'success');
+      await refreshAllData(false);
+      setTab('mutations');
+    }
+
+    function viewAnnouncements() {
+      const isAdmin = currentUser.role === 'ADMIN';
+      const anggotaAktif = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE');
+      const visibleAnnouncements = isAdmin
+        ? cacheAnnouncements
+        : cacheAnnouncements.filter(a => {
+            const isTarget = !Array.isArray(a.target_user_ids) || a.target_user_ids.length === 0 || a.target_user_ids.includes(currentUser.id);
+            return isTarget && !isAnnReadByUser(a, currentUser.id);
+          });
+      const deletedHistory = getDeletedAnnHistory();
+
+      return `
+        ${isAdmin ? `
+          <div class="glass-panel rounded-3xl border border-white p-6 space-y-4">
+            <h3 class="font-extrabold text-dkblue-900 flex items-center gap-2"><i class="fa-solid fa-paper-plane text-dkorange-500"></i> Tulis Pesan / Berita Baru</h3>
+            <form onsubmit="handleSendAnnouncement(event)" class="space-y-4">
+              <input type="text" id="ann-title" required placeholder="Judul pesan (mis: Info Patungan Sosial Bulan Ini)" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-dkblue-600" />
+              <textarea id="ann-content" rows="3" required placeholder="Tulis isi pesan lengkap di sini..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-dkblue-600"></textarea>
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-slate-700 uppercase tracking-wider">Penerima (Hilangkan centang untuk mengecualikan)</span>
+                  <button type="button" onclick="toggleAllAnnTargets(this)" class="text-[11px] font-bold text-dkblue-700 hover:underline">Pilih / Lepas Semua</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-36 overflow-y-auto custom-scrollbar">
+                  ${anggotaAktif.map(u => `
+                    <label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer hover:border-dkblue-400">
+                      <input type="checkbox" class="ann-target-cb accent-dkblue-700" value="${u.id}" checked />
+                      <span class="truncate">${escapeHtml(u.full_name)}</span>
+                    </label>
+                  `).join('')}
+                </div>
+              </div>
+              <button type="submit" class="w-full sm:w-auto px-6 py-2.5 btn-3d-orange text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2"><i class="fa-solid fa-paper-plane"></i> Kirim ke Kotak Masuk</button>
+            </form>
+          </div>
+        ` : ''}
+
+        ${isAdmin ? `
+          <div class="flex gap-2">
+            <button onclick="annSubTab='active'; renderContent();" class="px-4 py-2 rounded-xl text-xs font-bold transition ${annSubTab === 'active' ? 'btn-3d-blue text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}"><i class="fa-solid fa-inbox mr-1"></i> Kotak Masuk / Terkirim (${visibleAnnouncements.length})</button>
+            <button onclick="annSubTab='deleted'; renderContent();" class="px-4 py-2 rounded-xl text-xs font-bold transition ${annSubTab === 'deleted' ? 'btn-3d-orange text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}"><i class="fa-solid fa-clock-rotate-left mr-1"></i> Riwayat Hapus (${deletedHistory.length})</button>
+          </div>
+        ` : ''}
+
+        ${(!isAdmin || annSubTab === 'active') ? `
+          <div class="glass-panel rounded-3xl border border-white overflow-hidden">
+            ${visibleAnnouncements.length === 0 ? `
+              <div class="p-8 text-center text-sm text-slate-400"><i class="fa-regular fa-envelope-open text-2xl mb-2 block text-slate-300"></i>${isAdmin ? 'Belum ada pesan di kotak masuk.' : 'Tidak ada pesan baru. Semua pesan sudah dibaca.'}</div>
+            ` : `
+              <div class="divide-y divide-slate-100">
+                ${visibleAnnouncements.map(a => {
+                  const targets = getAnnTargetIds(a, anggotaAktif);
+                  const readers = getAnnReaders(a);
+                  const unreadIds = targets.filter(uid => !readers.includes(uid));
+                  const readCount = targets.length - unreadIds.length;
+                  const allRead = targets.length > 0 && unreadIds.length === 0;
+                  return `
+                    <div class="p-5 space-y-3 hover:bg-slate-50/70 transition">
+                      <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div class="flex items-start gap-3 min-w-0">
+                          <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${isAdmin ? (allRead ? 'bg-emerald-50 text-emerald-600' : 'bg-dkorange-50 text-dkorange-500') : 'bg-dkblue-50 text-dkblue-700'}"><i class="fa-solid ${allRead ? 'fa-envelope-open' : 'fa-envelope'}"></i></div>
+                          <div class="min-w-0">
+                            <h4 class="font-extrabold text-dkblue-900 text-sm">${escapeHtml(a.title)}</h4>
+                            <p class="text-[11px] text-slate-400 mt-0.5">${formatDate(a.created_at)}</p>
+                          </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                          ${isAdmin ? `
+                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold border ${allRead ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'}">${allRead ? '<i class="fa-solid fa-check-double mr-1"></i>Semua Sudah Baca' : `${readCount}/${targets.length} Baca (${unreadIds.length} Belum)`}</span>
+                            <button onclick="deleteAnnouncement('${a.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-bold transition" title="Hapus Pesan"><i class="fa-solid fa-trash"></i></button>
+                          ` : ''}
+                        </div>
+                      </div>
+                      <p class="text-sm text-slate-700 whitespace-pre-line leading-relaxed pl-12">${escapeHtml(a.content)}</p>
+                      ${isAdmin && targets.length > 0 ? `
+                        <div class="pl-12 pt-1 flex flex-wrap gap-1.5 items-center">
+                          ${unreadIds.length > 0
+                            ? `<span class="text-[10px] font-bold text-rose-600 uppercase tracking-wider mr-1">Belum Baca:</span>${unreadIds.map(uid => `<span class="px-2 py-0.5 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-semibold">${escapeHtml(getUserName(uid))}</span>`).join('')}`
+                            : `<span class="text-[11px] font-bold text-emerald-600"><i class="fa-solid fa-circle-check mr-1"></i>Seluruh anggota penerima telah membaca pesan ini.</span>`
+                          }
+                        </div>
+                      ` : ''}
+                      ${!isAdmin ? `
+                        <div class="pl-12 pt-1 flex justify-end">
+                          <button onclick="markAnnAsRead('${a.id}')" class="px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition flex items-center gap-1.5"><i class="fa-solid fa-check-double"></i> Tandai Sudah Dibaca</button>
+                        </div>
+                      ` : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+        ` : `
+          <div class="space-y-3">
+            ${deletedHistory.length === 0 ? `<div class="glass-panel rounded-3xl border border-white p-8 text-center text-sm text-slate-400">Belum ada riwayat berita yang dihapus.</div>` : deletedHistory.map((h, idx) => `
+              <div class="glass-panel rounded-3xl border border-slate-200 p-5 space-y-2 opacity-90">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                  <h4 class="font-extrabold text-slate-700 flex items-center gap-2"><i class="fa-solid fa-trash-can text-rose-500 text-xs"></i> ${escapeHtml(h.title)}</h4>
+                  <div class="flex items-center gap-2">
+                    <span class="text-[11px] text-rose-500 font-semibold">Dihapus: ${formatDate(h.deleted_at)} oleh ${escapeHtml(h.deleted_by || 'ADMIN')}</span>
+                    <button onclick="clearDeletedAnnItem(${idx})" class="text-slate-400 hover:text-rose-600 text-xs" title="Hapus dari riwayat"><i class="fa-solid fa-xmark"></i></button>
+                  </div>
+                </div>
+                <p class="text-sm text-slate-500 whitespace-pre-line leading-relaxed">${escapeHtml(h.content)}</p>
+              </div>
+            `).join('')}
+          </div>
+        `}
+      `;
+    }
+
+    function toggleAllAnnTargets() {
+      const cbs = [...document.querySelectorAll('.ann-target-cb')];
+      const allChecked = cbs.every(cb => cb.checked);
+      cbs.forEach(cb => cb.checked = !allChecked);
+    }
+
+    async function handleSendAnnouncement(e) {
+      e.preventDefault();
+      const title = document.getElementById('ann-title').value.trim();
+      const content = document.getElementById('ann-content').value.trim();
+      const checkedIds = [...document.querySelectorAll('.ann-target-cb:checked')].map(cb => cb.value);
+      if (checkedIds.length === 0) return showToast('Pilih minimal 1 anggota penerima berita.', 'warning');
+      const allActiveCount = document.querySelectorAll('.ann-target-cb').length;
+      const target_user_ids = checkedIds.length === allActiveCount ? null : checkedIds;
+      const { error } = await sb.from('announcements').insert({ title, content, target_user_ids, created_by: currentUser.id });
+      if (error) return showToast('Gagal mengirim berita: ' + error.message, 'error');
+      e.target.reset();
+      showToast(`Berita terkirim ke ${checkedIds.length} anggota!`, 'success');
+      refreshAllData(false);
+    }
+
+    async function deleteAnnouncement(id) {
+      openConfirmModal('Hapus Pengumuman?', 'Pengumuman ini akan dihapus dari papan informasi semua anggota dan masuk ke Riwayat Hapus.', async () => {
+        const target = cacheAnnouncements.find(a => a.id === id);
+        const { error } = await sb.from('announcements').delete().eq('id', id);
+        if (error) return showToast('Gagal menghapus: ' + error.message, 'error');
+        if (target) addDeletedAnnHistory({ id: target.id, title: target.title, content: target.content, created_at: target.created_at });
+        showToast('Pengumuman dihapus & disimpan di Riwayat Hapus.', 'info');
+        refreshAllData(false);
+      });
+    }
+
+    function viewProfileSettings() {
+      const currentTheme = localStorage.getItem('danakita_theme') || 'default';
+      const memberId = getMemberId(currentUser);
+      const themes = [
+        { id: 'default', name: 'Biru Klasik', desc: 'Nuansa biru & oranye profesional', preview: 'linear-gradient(135deg, #00529C, #F37021)' },
+        { id: 'dark', name: 'Dark Mode', desc: 'Nyaman di mata saat malam hari', preview: 'linear-gradient(135deg, #0f172a, #0284c7)' },
+        { id: 'emerald', name: 'Emerald Gold', desc: 'Elegan hijau zamrud & emas', preview: 'linear-gradient(135deg, #065f46, #d97706)' },
+        { id: 'purple', name: 'Ungu Elegan', desc: 'Modern & dinamis', preview: 'linear-gradient(135deg, #4c1d95, #db2777)' }
+      ];
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="glass-panel rounded-3xl border border-white p-6 space-y-5">
+            <h3 class="font-extrabold text-dkblue-900 flex items-center gap-2"><i class="fa-solid fa-user-pen text-dkorange-500"></i> Kartu &amp; Informasi Profil</h3>
+
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center gap-4">
+              <div id="prof-avatar-preview" class="w-16 h-16 rounded-2xl bg-dkorange-500 text-white font-black text-xl flex items-center justify-center shrink-0 overflow-hidden shadow">
+                ${currentUser.avatar_url ? `<img src="${escapeHtml(currentUser.avatar_url)}" alt="Foto Profil" class="w-full h-full object-cover" />` : escapeHtml(getInitials(currentUser.full_name))}
+              </div>
+              <div class="min-w-0 flex-1 space-y-1">
+                <p class="text-base font-black text-dkblue-900 truncate">${escapeHtml(currentUser.full_name)}</p>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-dkblue-100 text-dkblue-800">${escapeHtml(currentUser.role)}</span>
+                  ${statusBadge(currentUser.status)}
+                </div>
+                <p class="text-xs font-bold text-slate-600">No. ID Rekening: <span class="font-mono text-dkorange-600">${escapeHtml(memberId)}</span></p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="px-3.5 py-2 rounded-xl bg-dkblue-50 hover:bg-dkblue-100 text-dkblue-800 text-xs font-bold cursor-pointer transition">
+                <i class="fa-solid fa-camera mr-1"></i> ${currentUser.avatar_url ? 'Ganti Foto' : 'Pasang Foto (Opsional)'}
+                <input type="file" accept="image/*" class="hidden" onchange="handleAvatarUpload(event)" />
+              </label>
+              ${currentUser.avatar_url ? `<button type="button" onclick="handleRemoveAvatar()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition"><i class="fa-solid fa-trash mr-1"></i> Hapus Foto</button>` : ''}
+              <span class="text-[10px] text-slate-400">Otomatis diperkecil</span>
+            </div>
+
+            <form onsubmit="handleUpdateProfile(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nomor ID Rekening (Permanen - Terkunci)</label>
+                <input type="text" value="${escapeHtml(memberId)}" disabled class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-600 font-mono font-bold text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Email Akun</label>
+                <input type="email" value="${escapeHtml(currentUser.email)}" disabled class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-500 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nama Lengkap</label>
+                <input type="text" id="prof-name" required oninput="this.value = formatUpperName(this.value)" value="${escapeHtml(formatUpperName(currentUser.full_name || ''))}" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm uppercase bg-white outline-none focus:ring-2 focus:ring-dkblue-600" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">No. WhatsApp / HP (Terkunci / Permanen)</label>
+                <input type="tel" id="prof-phone" disabled value="${escapeHtml(memberId)}" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-600 font-mono text-sm" />
+              </div>
+              <button type="submit" class="w-full py-2.5 btn-3d-orange text-white font-bold rounded-xl text-sm"><i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Perubahan Profil</button>
+            </form>
+          </div>
+
+          <div class="space-y-6">
+            <div class="glass-panel rounded-3xl border border-white p-6 space-y-4">
+              <h3 class="font-extrabold text-dkblue-900 flex items-center gap-2"><i class="fa-solid fa-palette text-dkorange-500"></i> Tampilan &amp; Tema</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                ${themes.map(t => `
+                  <button type="button" onclick="applyTheme('${t.id}'); renderContent(); showToast('Tema diubah ke ${t.name}', 'info');" class="p-3 rounded-2xl border text-left transition flex items-center gap-3 ${currentTheme === t.id ? 'border-dkorange-500 ring-2 ring-dkorange-400/40 bg-white/80' : 'border-slate-200 hover:border-dkblue-300 bg-white/40'}">
+                    <div class="w-9 h-9 rounded-xl shrink-0 shadow-inner" style="background: ${t.preview}"></div>
+                    <div class="min-w-0">
+                      <p class="text-xs font-extrabold truncate text-slate-800">${t.name}</p>
+                      <p class="text-[10px] text-slate-500 truncate">${t.desc}</p>
+                    </div>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="glass-panel rounded-3xl border border-white p-6 space-y-4">
+              <h3 class="font-extrabold text-dkblue-900 flex items-center gap-2"><i class="fa-solid fa-key text-dkorange-500"></i> Ganti Kata Sandi</h3>
+              <form onsubmit="handleChangePassword(event)" class="space-y-3">
+                <input type="password" id="new-pass" required minlength="6" placeholder="Kata sandi baru (min. 6 karakter)" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-dkblue-600" />
+                <input type="password" id="new-pass-confirm" required minlength="6" placeholder="Ulangi kata sandi baru" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-dkblue-600" />
+                <button type="submit" class="w-full py-2.5 btn-3d-blue text-white font-bold rounded-xl text-sm"><i class="fa-solid fa-lock mr-1"></i> Perbarui Kata Sandi</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function handleAvatarUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = async () => {
+          const canvas = document.createElement('canvas');
+          const maxSize = 240;
+          let w = img.width, h = img.height;
+          if (w > h) { if (w > maxSize) { h = Math.round(h * maxSize / w); w = maxSize; } }
+          else { if (h > maxSize) { w = Math.round(w * maxSize / h); h = maxSize; } }
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+          const { error } = await sb.from('profiles').update({ avatar_url: dataUrl }).eq('id', currentUser.id);
+          if (error) return showToast('Gagal menyimpan foto: ' + error.message, 'error');
+          currentUser.avatar_url = dataUrl;
+          renderSidebar(); renderContent();
+          showToast('Foto profil berhasil diperbarui!', 'success');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function handleRemoveAvatar() {
+      const { error } = await sb.from('profiles').update({ avatar_url: null }).eq('id', currentUser.id);
+      if (error) return showToast('Gagal menghapus foto: ' + error.message, 'error');
+      currentUser.avatar_url = null;
+      renderSidebar(); renderContent();
+      showToast('Foto profil dihapus.', 'info');
+    }
+
+    async function handleUpdateProfile(e) {
+      e.preventDefault();
+      const full_name = formatUpperName(document.getElementById('prof-name').value);
+      const { error } = await sb.from('profiles').update({ full_name }).eq('id', currentUser.id);
+      if (error) return showToast('Gagal memperbarui profil: ' + error.message, 'error');
+      currentUser.full_name = full_name;
+      renderSidebar();
+      showToast('Nama profil berhasil diperbarui! (No. ID / HP tetap terkunci).', 'success');
+    }
+
+    async function handleChangePassword(e) {
+      e.preventDefault();
+      const p1 = document.getElementById('new-pass').value;
+      const p2 = document.getElementById('new-pass-confirm').value;
+      if (p1 !== p2) return showToast('Konfirmasi kata sandi tidak cocok!', 'error');
+      const { error } = await sb.auth.updateUser({ password: p1 });
+      if (error) return showToast('Gagal ganti kata sandi: ' + error.message, 'error');
+      e.target.reset();
+      showToast('Kata sandi berhasil diperbarui!', 'success');
+    }
+
+    function viewAnggotaDashboard() {
+      const totalIn = cacheTransactions.filter(t => t.type === 'SETORAN' && t.status === 'APPROVED').reduce((s, t) => s + Number(t.amount), 0);
+      const totalOut = cacheTransactions.filter(t => t.type === 'PENCAIRAN' && t.status === 'APPROVED').reduce((s, t) => s + Number(t.amount), 0);
+      const pendingCount = cacheTransactions.filter(t => t.status === 'PENDING').length;
+      const myId = getMemberId(currentUser);
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 card-3d-blue rounded-3xl p-6 sm:p-7 text-white relative overflow-hidden flex flex-col justify-between min-h-[210px]">
+            <div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-white/10"></div>
+            <div class="absolute right-8 -bottom-16 w-40 h-40 rounded-full bg-dkorange-500/25 blur-xl"></div>
+            <div class="relative z-10 flex items-center justify-between">
+              <div>
+                <p class="text-xs font-bold text-blue-100/90 uppercase tracking-widest">Saldo Tabungan Aktif</p>
+                <p class="text-3xl sm:text-4xl font-black tracking-tight mt-2">${formatRupiah(currentUser.balance)}</p>
+              </div>
+              <div class="w-12 h-12 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center text-2xl text-dkorange-400"><i class="fa-solid fa-sim-card"></i></div>
+            </div>
+            <div class="relative z-10 flex flex-wrap items-end justify-between gap-4 mt-8 pt-4 border-t border-white/15">
+              <div>
+                <p class="text-[10px] text-blue-200 uppercase tracking-widest">No. ID Rekening &bull; Email Akun</p>
+                <p class="text-sm font-bold mt-0.5 font-mono">${escapeHtml(myId)} <span class="font-sans font-normal text-blue-100">&bull; ${escapeHtml(currentUser.email)}</span></p>
+              </div>
+              <div class="text-right">${statusBadge(currentUser.status)}</div>
+            </div>
+          </div>
+          <div class="flex flex-col gap-4">
+            <div class="glass-panel rounded-3xl p-5 border border-white flex-1 flex flex-col justify-center">
+              <div class="flex items-center justify-between mb-1"><span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Setoran</span><span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-arrow-down"></i></span></div>
+              <p class="text-2xl font-black text-emerald-600">${formatRupiah(totalIn)}</p>
+            </div>
+            <div class="glass-panel rounded-3xl p-5 border border-white flex-1 flex flex-col justify-center">
+              <div class="flex items-center justify-between mb-1"><span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Pencairan</span><span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-arrow-up"></i></span></div>
+              <p class="text-2xl font-black text-rose-600">${formatRupiah(totalOut)}</p>
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+          <button onclick="setTab('transfer_saldo')" class="btn-3d-orange text-white rounded-2xl p-4 font-bold text-sm flex items-center justify-center gap-2.5"><i class="fa-solid fa-right-left text-lg"></i> Transfer Antar ID</button>
+          <button onclick="setTab('deposit')" class="btn-3d-blue text-white rounded-2xl p-4 font-bold text-sm flex items-center justify-center gap-2.5"><i class="fa-solid fa-circle-arrow-down text-lg"></i> Setor Tabungan</button>
+          <button onclick="setTab('withdraw')" class="bg-white border border-slate-200 hover:border-dkblue-400 text-dkblue-900 rounded-2xl p-4 font-bold text-sm shadow-sm flex items-center justify-center gap-2.5 transition"><i class="fa-solid fa-circle-arrow-up text-lg text-rose-500"></i> Ajukan Pencairan</button>
+          <button onclick="setTab('status_tracking')" class="bg-white border border-slate-200 hover:border-amber-400 text-dkblue-900 rounded-2xl p-4 font-bold text-sm shadow-sm flex items-center justify-center gap-2.5 transition"><i class="fa-solid fa-hourglass-half text-lg text-amber-500"></i> Status (${pendingCount} Pending)</button>
+        </div>
+        <div class="glass-panel rounded-3xl border border-white p-6">
+          <div class="flex items-center justify-between mb-4"><h3 class="font-extrabold text-dkblue-900">5 Mutasi Terakhir</h3><button onclick="setTab('mutations')" class="text-xs font-bold text-dkorange-600 hover:underline">Lihat Semua &rarr;</button></div>
+          ${cacheTransactions.length === 0 ? `<p class="text-center text-sm text-slate-400 py-6">Belum ada transaksi.</p>` : `<div class="divide-y divide-slate-100">${cacheTransactions.slice(0, 5).map(t => `<div class="py-3 flex items-center justify-between gap-3"><div class="flex items-center gap-3 min-w-0"><div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${t.type === 'SETORAN' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}"><i class="fa-solid ${t.type === 'SETORAN' ? 'fa-arrow-down' : 'fa-arrow-up'} text-xs"></i></div><div class="min-w-0"><p class="text-sm font-bold text-slate-800 truncate">${escapeHtml(t.type)} — ${escapeHtml(cleanTransactionText(t.notes || '-'))}</p><p class="text-[11px] text-slate-400">${formatDate(t.created_at)}</p></div></div><div class="text-right shrink-0"><p class="text-sm font-extrabold ${t.type === 'SETORAN' ? 'text-emerald-600' : 'text-rose-600'}">${t.type === 'SETORAN' ? '+' : '-'}${formatRupiah(t.amount)}</p><div class="mt-0.5">${statusBadge(t.status)}</div></div></div>`).join('')}</div>`}
+        </div>
+      `;
+    }
+
+    function viewAnggotaDeposit() {
+      return `<div class="max-w-xl glass-panel rounded-3xl border border-white p-6 sm:p-8"><form onsubmit="handleAnggotaDeposit(event)" class="space-y-5"><div><label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Nominal Setoran (Rp)</label><input type="text" inputmode="numeric" id="dep-amount" required oninput="formatRupiahInput(this)" placeholder="Contoh: 250.000" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-lg font-extrabold outline-none bg-white" /><div class="flex flex-wrap gap-2 mt-2.5">${[50000, 100000, 250000, 500000, 1000000].map(n => `<button type="button" onclick="const i=document.getElementById('dep-amount'); i.value='${formatNumberDot(n)}'; formatRupiahInput(i);" class="px-3 py-1 rounded-lg bg-dkblue-50 hover:bg-dkblue-100 text-dkblue-700 text-xs font-bold transition">${formatRupiah(n)}</button>`).join('')}</div></div><div><label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Catatan / Metode</label><textarea id="dep-notes" rows="2" placeholder="Contoh: Transfer BRI - Tabungan minggu ini" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm bg-white outline-none"></textarea></div><button type="submit" class="w-full py-3 btn-3d-orange text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2"><i class="fa-solid fa-paper-plane"></i> Submit Setoran (PENDING)</button></form></div>`;
+    }
+
+    async function handleAnggotaDeposit(e) {
+      e.preventDefault();
+      const amount = parseRupiahInput(document.getElementById('dep-amount').value);
+      if (amount < 10000) return showToast('Minimal setoran Rp 10.000!', 'warning');
+      const notes = document.getElementById('dep-notes').value.trim() || 'Setoran tabungan';
+      const { error } = await sb.from('transactions').insert({ user_id: currentUser.id, type: 'SETORAN', amount, status: 'PENDING', notes });
+      if (error) return showToast('Gagal: ' + error.message, 'error');
+      showToast(`Setoran ${formatRupiah(amount)} dikirim (PENDING).`, 'success');
+      await refreshAllData(false);
+      setTab('status_tracking');
+    }
+
+    function viewAnggotaWithdraw() {
+      const blocked = Number(currentUser.balance) <= 0;
+      const maxFormatted = formatNumberDot(currentUser.balance);
+      return `<div class="max-w-xl glass-panel rounded-3xl border border-white p-6 sm:p-8"><div class="mb-5 p-4 rounded-2xl bg-dkblue-50 border border-dkblue-100 flex items-center justify-between"><span class="text-xs font-bold text-dkblue-800 uppercase tracking-wider">Sisa Saldo Tersedia</span><span class="text-xl font-black text-dkblue-900">${formatRupiah(currentUser.balance)}</span></div><form onsubmit="handleAnggotaWithdraw(event)" class="space-y-5"><div><label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Nominal Pencairan (Rp)</label><input type="text" inputmode="numeric" id="wd-amount" required ${blocked ? 'disabled' : ''} oninput="formatRupiahInput(this)" placeholder="Contoh: 50.000 (Maks. ${maxFormatted})" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-lg font-extrabold outline-none bg-white disabled:bg-slate-100" /></div><div><label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Rekening Tujuan &amp; Catatan</label><textarea id="wd-notes" rows="2" required ${blocked ? 'disabled' : ''} placeholder="Contoh: BRI 0012-01-002918 a.n Budi" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm bg-white outline-none disabled:bg-slate-100"></textarea></div><button type="submit" ${blocked ? 'disabled' : ''} class="w-full py-3 btn-3d-blue text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2"><i class="fa-solid fa-money-bill-transfer"></i> Ajukan Pencairan (PENDING)</button></form></div>`;
+    }
+
+    async function handleAnggotaWithdraw(e) {
+      e.preventDefault();
+      const amount = parseRupiahInput(document.getElementById('wd-amount').value);
+      const notes = document.getElementById('wd-notes').value.trim();
+      if (amount < 10000) return showToast('Minimal pencairan Rp 10.000!', 'warning');
+      if (amount > Number(currentUser.balance)) return showToast('Nominal melebihi saldo!', 'error');
+      const { error } = await sb.from('transactions').insert({ user_id: currentUser.id, type: 'PENCAIRAN', amount, status: 'PENDING', notes });
+      if (error) return showToast('Gagal: ' + error.message, 'error');
+      showToast(`Pengajuan pencairan ${formatRupiah(amount)} dikirim (PENDING).`, 'success');
+      await refreshAllData(false);
+      setTab('status_tracking');
+    }
+
+    function viewAnggotaStatusTracking() {
+      const pendingAll = cacheTransactions.filter(t => t.status === 'PENDING').length;
+      const pendingSetor = cacheTransactions.filter(t => t.type === 'SETORAN' && t.status === 'PENDING').length;
+      const pendingCair = cacheTransactions.filter(t => t.type === 'PENCAIRAN' && t.status === 'PENDING').length;
+      const approvedAll = cacheTransactions.filter(t => t.status === 'APPROVED').length;
+
+      let list = [...cacheTransactions];
+      if (statusTrackType !== 'all') list = list.filter(t => t.type === statusTrackType);
+
+      return `
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+          <div class="glass-panel rounded-2xl p-4 border border-amber-200 bg-amber-50/70"><p class="text-[11px] font-bold text-amber-700 uppercase">Total Pending</p><p class="text-2xl font-black text-amber-600 mt-1">${pendingAll}</p></div>
+          <div class="glass-panel rounded-2xl p-4 border border-white"><p class="text-[11px] font-bold text-slate-500 uppercase">Setoran Pending</p><p class="text-2xl font-black text-dkorange-500 mt-1">${pendingSetor}</p></div>
+          <div class="glass-panel rounded-2xl p-4 border border-white"><p class="text-[11px] font-bold text-slate-500 uppercase">Pencairan Pending</p><p class="text-2xl font-black text-dkblue-700 mt-1">${pendingCair}</p></div>
+          <div class="glass-panel rounded-2xl p-4 border border-emerald-200 bg-emerald-50/70"><p class="text-[11px] font-bold text-emerald-700 uppercase">Sudah Approved</p><p class="text-2xl font-black text-emerald-600 mt-1">${approvedAll}</p></div>
+        </div>
+        <div class="glass-panel rounded-3xl border border-white overflow-hidden">
+          <div class="p-4 border-b border-slate-100 flex flex-wrap gap-2 items-center justify-between">
+            <div class="flex flex-wrap gap-1.5">
+              ${['all', 'SETORAN', 'PENCAIRAN'].map(tp => `<button onclick="statusTrackType='${tp}'; renderContent();" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${statusTrackType === tp ? 'bg-dkblue-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${tp === 'all' ? 'SEMUA PENGAJUAN' : tp}</button>`).join('')}
+            </div>
+            <p class="text-xs text-slate-500 font-medium">Pastikan tidak ada status <strong>PENDING</strong> yang sama sebelum mengajukan ulang.</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3.5">Tanggal</th><th class="px-5 py-3.5">Jenis</th><th class="px-5 py-3.5 text-right">Nominal</th><th class="px-5 py-3.5">Catatan</th><th class="px-5 py-3.5 text-center">Status Admin</th></tr></thead>
+              <tbody class="divide-y divide-slate-100">
+                ${list.length === 0 ? `<tr><td colspan="5" class="text-center py-8 text-slate-400">Belum ada pengajuan transaksi.</td></tr>` : list.map(t => `
+                  <tr class="hover:bg-slate-50/80">
+                    <td class="px-5 py-3.5 text-xs text-slate-500 whitespace-nowrap">${formatDate(t.created_at)}</td>
+                    <td class="px-5 py-3.5 font-bold ${t.type === 'SETORAN' ? 'text-emerald-700' : 'text-dkblue-700'}">${escapeHtml(t.type)}</td>
+                    <td class="px-5 py-3.5 text-right font-extrabold whitespace-nowrap">${formatRupiah(t.amount)}</td>
+                    <td class="px-5 py-3.5 text-xs text-slate-600">${escapeHtml(cleanTransactionText(t.notes || '-'))}</td>
+                    <td class="px-5 py-3.5 text-center">${statusBadge(t.status)}<div class="text-[10px] text-slate-400 mt-1">${t.status === 'PENDING' ? 'Menunggu persetujuan Admin' : t.status === 'APPROVED' ? 'Sudah disetujui Admin' : 'Ditolak oleh Admin'}</div></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function viewAnggotaMutations() {
+      const list = getFilteredMutations(true);
+      return `<div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="p-4 border-b border-slate-100 space-y-3"><div class="flex flex-wrap gap-2 justify-between items-center"><div class="flex flex-wrap gap-1.5">${['all', 'PENDING', 'APPROVED', 'REJECTED'].map(s => `<button onclick="filterStatus='${s}'; renderContent();" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${filterStatus === s ? 'bg-dkblue-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${s === 'all' ? 'SEMUA' : s}</button>`).join('')}</div><div class="flex flex-wrap gap-1.5"><button onclick="printMutationsA4(true)" class="px-3.5 py-1.5 rounded-xl bg-dkblue-800 hover:bg-dkblue-900 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5"><i class="fa-solid fa-print"></i> Cetak A4</button><button onclick="exportMutationsXLS(true)" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5"><i class="fa-solid fa-file-excel"></i> Unduh XLS</button></div></div><div class="flex flex-wrap items-center gap-2 text-xs"><span class="font-bold text-slate-500 uppercase tracking-wider"><i class="fa-regular fa-calendar mr-1"></i>Periode:</span><input type="date" value="${filterStartDate}" onchange="filterStartDate=this.value; renderContent();" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 outline-none focus:ring-2 focus:ring-dkblue-600" /><span class="text-slate-400 font-bold">s/d</span><input type="date" value="${filterEndDate}" onchange="filterEndDate=this.value; renderContent();" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 outline-none focus:ring-2 focus:ring-dkblue-600" />${(filterStartDate || filterEndDate) ? `<button onclick="resetDateFilter()" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold transition"><i class="fa-solid fa-rotate-left mr-1"></i>Reset</button>` : ''}</div></div><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3.5">Tanggal</th><th class="px-5 py-3.5">Tipe</th><th class="px-5 py-3.5">Catatan</th><th class="px-5 py-3.5 text-right">Nominal</th><th class="px-5 py-3.5 text-center">Status</th></tr></thead><tbody class="divide-y divide-slate-100">${list.length === 0 ? `<tr><td colspan="5" class="text-center py-8 text-slate-400">Belum ada mutasi pada periode ini.</td></tr>` : list.map(t => `<tr class="hover:bg-slate-50/80"><td class="px-5 py-3.5 text-xs text-slate-500 whitespace-nowrap">${formatDate(t.created_at)}</td><td class="px-5 py-3.5 font-bold ${t.type === 'SETORAN' ? 'text-emerald-700' : 'text-rose-700'}">${escapeHtml(t.type)}</td><td class="px-5 py-3.5 text-slate-700">${escapeHtml(cleanTransactionText(t.notes || '-'))}</td><td class="px-5 py-3.5 text-right font-extrabold whitespace-nowrap ${t.type === 'SETORAN' ? 'text-emerald-600' : 'text-rose-600'}">${t.type === 'SETORAN' ? '+' : '-'}${formatRupiah(t.amount)}</td><td class="px-5 py-3.5 text-center">${statusBadge(t.status)}</td></tr>`).join('')}</tbody></table></div></div>`;
+    }
+
+    function viewAnggotaDeleteAccount() {
+      const hasBalance = Number(currentUser.balance) > 0, alreadyRequested = currentUser.status === 'DELETION_REQUESTED';
+      return `<div class="max-w-xl glass-panel rounded-3xl border border-white p-6 sm:p-8 space-y-5"><div class="p-4 rounded-2xl border flex items-center justify-between ${hasBalance ? 'bg-rose-50 border-rose-200' : 'bg-emerald-50 border-emerald-200'}"><div><p class="text-xs font-bold uppercase tracking-wider ${hasBalance ? 'text-rose-700' : 'text-emerald-700'}">Saldo Anda Saat Ini</p><p class="text-2xl font-black ${hasBalance ? 'text-rose-700' : 'text-emerald-700'}">${formatRupiah(currentUser.balance)}</p></div><div class="w-11 h-11 rounded-2xl flex items-center justify-center text-xl ${hasBalance ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-600'}"><i class="fa-solid ${hasBalance ? 'fa-shield-halved' : 'fa-circle-check'}"></i></div></div>${hasBalance ? `<div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-sm"><p class="font-extrabold">Pengajuan Ditolak Otomatis</p><p class="text-xs mt-1">Saldo wajib tepat <strong>Rp 0</strong> sebelum mengajukan hapus akun.</p></div><button type="button" onclick="setTab('withdraw')" class="w-full py-3 btn-3d-blue text-white font-bold rounded-xl text-sm">Tarik Saldo Sekarang &rarr;</button>` : alreadyRequested ? `<div class="p-4 rounded-2xl bg-orange-50 border border-orange-200 text-orange-900 text-sm"><p class="font-extrabold">Pengajuan Sedang Diproses ADMIN</p></div>` : `<form onsubmit="handleRequestDeletion(event)" class="space-y-4"><textarea id="del-reason" rows="3" required placeholder="Tuliskan alasan penutupan akun Anda..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm outline-none bg-white"></textarea><button type="submit" class="w-full py-3 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-sm">Kirim Pengajuan Hapus Akun</button></form>`}</div>`;
+    }
+
+    async function handleRequestDeletion(e) {
+      e.preventDefault();
+      if (Number(currentUser.balance) > 0) return showToast('Saldo wajib Rp 0!', 'error');
+      const reason = document.getElementById('del-reason').value.trim();
+      openConfirmModal('Ajukan Hapus Akun?', 'Status akun akan berubah menjadi DELETION_REQUESTED.', async () => {
+        const { error } = await sb.from('profiles').update({ status: 'DELETION_REQUESTED', deletion_reason: reason, deletion_requested_at: new Date().toISOString() }).eq('id', currentUser.id);
+        if (error) return showToast(error.message, 'error');
+        showToast('Pengajuan hapus akun terkirim ke ADMIN.', 'success');
+        refreshAllData(false);
+      });
+    }
+
+    function viewAdminDashboard() {
+      const anggota = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status !== 'DELETED');
+      const totalKas = anggota.reduce((s, u) => s + Number(u.balance || 0), 0);
+      const pendingReg = anggota.filter(u => u.status === 'PENDING').length;
+      const pendingTrx = cacheTransactions.filter(t => t.status === 'PENDING').length;
+      const pendingDel = anggota.filter(u => u.status === 'DELETION_REQUESTED').length;
+      return `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="card-3d-blue rounded-3xl p-5 text-white"><p class="text-xs font-bold text-blue-100 uppercase tracking-wider">Total Kas Kelolaan</p><p class="text-2xl font-black mt-2">${formatRupiah(totalKas)}</p></div>
+          <div onclick="setTab('approve_users')" class="glass-panel rounded-3xl p-5 border border-white cursor-pointer hover:border-dkorange-400 transition"><p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Daftar Pending</p><p class="text-3xl font-black text-dkorange-500 mt-1">${pendingReg}</p></div>
+          <div onclick="setTab('approve_deposits')" class="glass-panel rounded-3xl p-5 border border-white cursor-pointer hover:border-dkblue-400 transition"><p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Transaksi Pending</p><p class="text-3xl font-black text-dkblue-700 mt-1">${pendingTrx}</p></div>
+          <div onclick="setTab('approve_deletions')" class="glass-panel rounded-3xl p-5 border border-white cursor-pointer hover:border-rose-400 transition"><p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Ajuan Hapus Akun</p><p class="text-3xl font-black text-rose-600 mt-1">${pendingDel}</p></div>
+        </div>
+        <div class="glass-panel rounded-3xl border border-white overflow-hidden">
+          <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between"><h3 class="font-extrabold text-dkblue-900">Daftar Anggota &amp; Saldo</h3><span class="text-xs font-bold text-slate-500">${anggota.length} Akun</span></div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3">Anggota</th><th class="px-5 py-3 text-right">Saldo</th><th class="px-5 py-3 text-center">Status</th></tr></thead>
+              <tbody class="divide-y divide-slate-100">${anggota.map(u => `<tr class="hover:bg-slate-50"><td class="px-5 py-3 font-bold text-slate-800">${escapeHtml(u.full_name)} <span class="text-[11px] font-mono text-dkorange-600">(${escapeHtml(getMemberId(u))})</span><div class="text-[11px] font-normal text-slate-400">${escapeHtml(u.email)}</div></td><td class="px-5 py-3 text-right font-extrabold text-dkblue-800">${formatRupiah(u.balance)}</td><td class="px-5 py-3 text-center">${statusBadge(u.status)}</td></tr>`).join('')}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function viewAdminApproveUsers() {
+      const pendingList = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'PENDING');
+      const rejectedList = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'REJECTED');
+      return `
+        <div class="space-y-6">
+          <div class="glass-panel rounded-3xl border border-white overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 bg-amber-50/60 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-extrabold text-dkblue-900">Pendaftar Baru Menunggu Persetujuan (${pendingList.length})</h3>
+                <p class="text-xs text-slate-600 mt-0.5"><i class="fa-solid fa-circle-info text-dkorange-500 mr-1"></i>Anggota baru hanya akan masuk ke <strong>Daftar Seluruh Anggota</strong> setelah Anda klik <strong>Approve</strong>.</p>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+                  <tr>
+                    <th class="px-5 py-3.5">Nama Pendaftar</th>
+                    <th class="px-5 py-3.5">No. ID (HP) &amp; Email</th>
+                    <th class="px-5 py-3.5">Tgl Daftar</th>
+                    <th class="px-5 py-3.5 text-center">Status</th>
+                    <th class="px-5 py-3.5 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${pendingList.length === 0 ? `<tr><td colspan="5" class="text-center py-8 text-slate-400">Tidak ada pendaftar berstatus PENDING saat ini.</td></tr>` : pendingList.map(u => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="px-5 py-4 font-bold text-slate-900">${escapeHtml(u.full_name)}</td>
+                      <td class="px-5 py-4 text-xs text-slate-600"><span class="font-mono font-bold text-dkblue-800">${escapeHtml(getMemberId(u))}</span><br/>${escapeHtml(u.email)}</td>
+                      <td class="px-5 py-4 text-xs text-slate-500 whitespace-nowrap">${formatDate(u.created_at)}</td>
+                      <td class="px-5 py-4 text-center">${statusBadge(u.status)}</td>
+                      <td class="px-5 py-4 text-right whitespace-nowrap">
+                        <button onclick="openReviewMemberModal('${u.id}')" class="px-3 py-1.5 bg-dkblue-50 hover:bg-dkblue-100 text-dkblue-800 rounded-lg text-xs font-bold mr-1"><i class="fa-solid fa-eye mr-1"></i>Tinjau</button>
+                        <button data-orig-label="Approve" onclick="adminUpdateUserStatus('${u.id}', 'ACTIVE', this)" class="px-3 py-1.5 btn-3d-orange text-white rounded-lg text-xs font-bold mr-1">Approve</button>
+                        <button data-orig-label="Reject" onclick="adminUpdateUserStatus('${u.id}', 'REJECTED', this)" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-xs font-bold">Reject</button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          ${rejectedList.length > 0 ? `
+            <div class="glass-panel rounded-3xl border border-slate-200 overflow-hidden">
+              <div class="px-5 py-3.5 border-b border-slate-100 bg-slate-50">
+                <h4 class="font-extrabold text-slate-700 text-sm">Riwayat Pendaftaran Ditolak (${rejectedList.length})</h4>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-50 text-slate-500 uppercase">
+                    <tr><th class="px-5 py-3">Nama</th><th class="px-5 py-3">No. ID (HP) &amp; Email</th><th class="px-5 py-3 text-center">Status</th><th class="px-5 py-3 text-right">Aksi</th></tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${rejectedList.map(u => `
+                      <tr class="hover:bg-slate-50">
+                        <td class="px-5 py-3 font-bold text-slate-700">${escapeHtml(u.full_name)}</td>
+                        <td class="px-5 py-3 text-slate-500"><span class="font-mono">${escapeHtml(getMemberId(u))}</span> &bull; ${escapeHtml(u.email)}</td>
+                        <td class="px-5 py-3 text-center">${statusBadge(u.status)}</td>
+                        <td class="px-5 py-3 text-right">
+                          <button data-orig-label="Approve Ulang" onclick="adminUpdateUserStatus('${u.id}', 'ACTIVE', this)" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-[11px] font-bold">Approve Ulang</button>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function openReviewMemberModal(userId) {
+      const u = cacheProfiles.find(x => x.id === userId);
+      if (!u) return;
+      const existing = document.getElementById('review-member-modal');
+      if (existing) existing.remove();
+      const modal = document.createElement('div');
+      modal.id = 'review-member-modal';
+      modal.className = 'fixed inset-0 z-[75] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4';
+      modal.innerHTML = `
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden text-slate-900">
+          <div class="px-6 py-4 bg-dkblue-900 text-white flex items-center justify-between">
+            <h3 class="font-extrabold text-sm flex items-center gap-2"><i class="fa-solid fa-id-card text-dkorange-400"></i> Tinjau Data Pendaftaran</h3>
+            <button onclick="document.getElementById('review-member-modal').remove()" class="text-blue-200 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+          </div>
+          <div class="p-6 space-y-3 text-sm">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex justify-between"><span class="text-slate-500 text-xs font-bold uppercase">Nama Lengkap</span><span class="font-extrabold text-slate-900">${escapeHtml(u.full_name)}</span></div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex justify-between"><span class="text-slate-500 text-xs font-bold uppercase">No. ID (WA / HP)</span><span class="font-mono font-extrabold text-dkblue-800">${escapeHtml(getMemberId(u))}</span></div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex justify-between"><span class="text-slate-500 text-xs font-bold uppercase">Email</span><span class="font-semibold text-slate-800">${escapeHtml(u.email)}</span></div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex justify-between"><span class="text-slate-500 text-xs font-bold uppercase">Tanggal Daftar</span><span class="text-xs font-semibold text-slate-700">${formatDate(u.created_at)}</span></div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center"><span class="text-slate-500 text-xs font-bold uppercase">Status Saat Ini</span>${statusBadge(u.status)}</div>
+          </div>
+          <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+            <button onclick="document.getElementById('review-member-modal').remove(); adminUpdateUserStatus('${u.id}', 'REJECTED')" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Reject (Tolak)</button>
+            <button onclick="document.getElementById('review-member-modal').remove(); adminUpdateUserStatus('${u.id}', 'ACTIVE')" class="px-5 py-2 rounded-xl btn-3d-orange text-white text-xs font-bold">Approve (Setujui)</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+    }
+
+    async function adminUpdateUserStatus(userId, newStatus, btnEl = null) {
+      const origLabel = btnEl?.getAttribute('data-orig-label') || btnEl?.innerText || 'Proses';
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.classList.add('btn-approved-dim');
+        btnEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i>Proses...`;
+      }
+      const { error } = await sb.from('profiles').update({ status: newStatus }).eq('id', userId);
+      if (error) {
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.classList.remove('btn-approved-dim');
+          btnEl.textContent = origLabel;
+        }
+        return showToast(error.message, 'error');
+      }
+      const target = cacheProfiles.find(u => u.id === userId);
+      if (target) target.status = newStatus;
+      renderSidebar(); renderContent();
+      showToast(`Status anggota diubah menjadi ${newStatus}.`, 'success');
+    }
+
+    function viewAdminApproveTransactions(type) {
+      const list = cacheTransactions.filter(t => t.type === type);
+      return `<div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3.5">Anggota</th><th class="px-5 py-3.5">Catatan</th><th class="px-5 py-3.5 text-right">Nominal</th><th class="px-5 py-3.5 text-center">Status</th><th class="px-5 py-3.5 text-right">Aksi</th></tr></thead><tbody class="divide-y divide-slate-100">${list.length === 0 ? `<tr><td colspan="5" class="text-center py-8 text-slate-400">Tidak ada data ${type}.</td></tr>` : list.map(t => `<tr class="hover:bg-slate-50"><td class="px-5 py-3.5 font-bold text-slate-800">${escapeHtml(getUserName(t.user_id))}</td><td class="px-5 py-3.5 text-xs text-slate-600">${escapeHtml(cleanTransactionText(t.notes || '-'))}</td><td class="px-5 py-3.5 text-right font-extrabold ${type === 'SETORAN' ? 'text-emerald-600' : 'text-rose-600'}">${formatRupiah(t.amount)}</td><td class="px-5 py-3.5 text-center">${statusBadge(t.status)}</td><td class="px-5 py-3.5 text-right whitespace-nowrap">${t.status === 'PENDING' ? `<button onclick="adminProcessTransaction('${t.id}', 'APPROVED', this)" class="px-3 py-1.5 ${type === 'SETORAN' ? 'btn-3d-orange' : 'btn-3d-blue'} text-white rounded-lg text-xs font-bold mr-1">Setujui</button><button onclick="adminProcessTransaction('${t.id}', 'REJECTED', this)" class="px-3 py-1.5 bg-rose-50 text-rose-700 rounded-lg text-xs font-bold">Tolak</button>` : `<button disabled class="px-3 py-1.5 rounded-lg text-xs font-bold btn-approved-dim"><i class="fa-solid fa-check mr-1"></i>${t.status === 'APPROVED' ? 'Disetujui' : 'Ditolak'}</button>`}</td></tr>`).join('')}</tbody></table></div></div>`;
+    }
+
+    async function adminProcessTransaction(trxId, decision, btnEl = null) {
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.classList.add('btn-approved-dim');
+        btnEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i>Proses...`;
+      }
+      const { error } = await sb.from('transactions').update({ status: decision, processed_by: currentUser.id }).eq('id', trxId);
+      if (error) {
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.classList.remove('btn-approved-dim');
+          btnEl.innerText = decision === 'APPROVED' ? 'Setujui' : 'Tolak';
+        }
+        return showToast(error.message, 'error');
+      }
+      const item = cacheTransactions.find(t => t.id === trxId);
+      if (item) item.status = decision;
+      renderSidebar(); renderContent();
+      showToast(`Transaksi telah ${decision}.`, 'success');
+      await refreshAllData(false);
+    }
+
+    function viewAdminApproveDeletions() {
+      const reqs = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'DELETION_REQUESTED');
+      return `<div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3.5">Anggota</th><th class="px-5 py-3.5">Alasan</th><th class="px-5 py-3.5 text-right">Saldo</th><th class="px-5 py-3.5 text-center">Status</th><th class="px-5 py-3.5 text-right">Aksi</th></tr></thead><tbody class="divide-y divide-slate-100">${reqs.length === 0 ? `<tr><td colspan="5" class="text-center py-8 text-slate-400">Tidak ada pengajuan hapus akun.</td></tr>` : reqs.map(u => `<tr class="hover:bg-slate-50"><td class="px-5 py-4 font-bold text-slate-800">${escapeHtml(u.full_name)}</td><td class="px-5 py-4 text-xs text-slate-600">${escapeHtml(u.deletion_reason || '-')}</td><td class="px-5 py-4 text-right font-extrabold ${Number(u.balance) > 0 ? 'text-rose-600' : 'text-emerald-600'}">${formatRupiah(u.balance)}</td><td class="px-5 py-4 text-center">${statusBadge(u.status)}</td><td class="px-5 py-4 text-right whitespace-nowrap">${u.status === 'DELETION_REQUESTED' ? `<button data-orig-label="Setujui Hapus" onclick="adminUpdateUserStatus('${u.id}', 'DELETED', this)" ${Number(u.balance) > 0 ? 'disabled' : ''} class="px-3 py-1.5 bg-rose-600 disabled:bg-slate-300 text-white rounded-lg text-xs font-bold mr-1">Setujui Hapus</button><button data-orig-label="Tolak" onclick="adminUpdateUserStatus('${u.id}', 'ACTIVE', this)" class="px-3 py-1.5 bg-slate-100 text-slate-700 rounded-lg text-xs font-bold">Tolak</button>` : `<button disabled class="px-3 py-1.5 rounded-lg text-xs font-bold btn-approved-dim">Sudah Dihapus</button>`}</td></tr>`).join('')}</tbody></table></div></div>`;
+    }
+
+    function viewAdminPtsManage() {
+      const anggotaAktif = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE');
+      return `
+        <div class="glass-panel rounded-3xl border border-white p-6 space-y-4">
+          <h3 class="font-extrabold text-dkblue-900 flex items-center gap-2"><i class="fa-solid fa-hand-holding-heart text-dkorange-500"></i> Buat Usulan Patungan Sosial (PTS)</h3>
+          <form onsubmit="handleAdminCreatePts(event)" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <input type="text" id="pts-title" required placeholder="Kegiatan (mis. Santunan / Jenguk Rekan)" class="px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-dkblue-600" />
+            <input type="text" inputmode="numeric" id="pts-amount" required oninput="formatRupiahInput(this)" placeholder="Nominal PTS (contoh: 50.000)" class="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-bold bg-white outline-none focus:ring-2 focus:ring-dkblue-600" />
+            <button type="submit" class="py-2.5 btn-3d-orange text-white font-bold rounded-xl text-sm"><i class="fa-solid fa-paper-plane mr-1"></i> Ajukan PTS ke Anggota</button>
+          </form>
+          <p class="text-[11px] text-slate-500">Saldo setiap anggota (<strong>${anggotaAktif.length}</strong> anggota aktif) akan <strong>otomatis terpotong</strong> saat anggota menyetujui PTS. Admin tidak perlu eksekusi manual.</p>
+        </div>
+        <div class="space-y-4">
+          ${cacheDeductionProposals.length === 0 ? `<div class="glass-panel rounded-3xl border border-white p-8 text-center text-sm text-slate-400">Belum ada usulan Patungan Sosial (PTS).</div>` : cacheDeductionProposals.map(p => {
+            const approvals = cacheDeductionApprovals.filter(a => a.proposal_id === p.id);
+            const approvedCount = approvals.filter(a => a.approved).length;
+            const totalCount = approvals.length;
+            return `
+              <div class="glass-panel rounded-3xl border border-white p-5 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                  <div><p class="font-extrabold text-dkblue-900">PTS: ${escapeHtml(p.title)}</p><p class="text-xs text-slate-500">Nominal: <strong class="text-rose-600">${formatRupiah(p.amount)}</strong> / anggota &bull; Progress: <strong>${approvedCount}/${totalCount} Setuju</strong></p></div>
+                  <div class="flex items-center gap-2">${statusBadge(p.status)}</div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  ${approvals.map(a => `<div class="px-3 py-2 rounded-xl border text-xs flex items-center justify-between ${a.approved ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-amber-50 border-amber-200 text-amber-800'}"><span class="font-bold truncate">${escapeHtml(getUserName(a.user_id))}</span><span class="font-black">${a.approved ? '<i class="fa-solid fa-check mr-1"></i>TERPOTONG' : '<i class="fa-solid fa-clock mr-1"></i>BELUM'}</span></div>`).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    async function handleAdminCreatePts(e) {
+      e.preventDefault();
+      const title = document.getElementById('pts-title').value.trim();
+      const amount = parseRupiahInput(document.getElementById('pts-amount').value);
+      if (amount < 1000) return showToast('Nominal PTS minimal Rp 1.000!', 'warning');
+      const anggotaAktif = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE');
+      if (anggotaAktif.length === 0) return showToast('Tidak ada anggota aktif.', 'warning');
+      const { data: prop, error } = await sb.from('deduction_proposals').insert({ title, amount, created_by: currentUser.id, status: 'PENDING' }).select().single();
+      if (error) return showToast('Gagal membuat usulan PTS: ' + error.message, 'error');
+      const rows = anggotaAktif.map(u => ({ proposal_id: prop.id, user_id: u.id, approved: false }));
+      const { error: errApp } = await sb.from('deduction_approvals').insert(rows);
+      if (errApp) return showToast('Gagal membuat daftar persetujuan: ' + errApp.message, 'error');
+      e.target.reset();
+      showToast('Usulan Patungan Sosial (PTS) berhasil dikirim ke seluruh anggota!', 'success');
+      refreshAllData(false);
+    }
+
+    function viewAnggotaPtsConsent() {
+      const myApprovals = cacheDeductionApprovals.filter(a => a.user_id === currentUser.id);
+      return `
+        <div class="space-y-4">
+          ${myApprovals.length === 0 ? `<div class="glass-panel rounded-3xl border border-white p-8 text-center text-sm text-slate-400">Saat ini tidak ada usulan Patungan Sosial (PTS).</div>` : myApprovals.map(a => {
+            const p = cacheDeductionProposals.find(x => x.id === a.proposal_id);
+            if (!p) return '';
+            return `
+              <div class="glass-panel rounded-3xl border border-white p-5 flex flex-wrap items-center justify-between gap-4">
+                <div><p class="font-extrabold text-dkblue-900">PTS: ${escapeHtml(p.title)}</p><p class="text-xs text-slate-500 mt-0.5">Potongan Otomatis: <strong class="text-rose-600">${formatRupiah(p.amount)}</strong> &bull; Status Usulan: <strong>${escapeHtml(p.status)}</strong></p></div>
+                <div>${a.approved ? `<span class="px-3.5 py-2 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-bold"><i class="fa-solid fa-circle-check mr-1"></i>Disetujui &amp; Saldo Terpotong</span>` : `<button onclick="approveMyPts('${a.id}', this)" class="px-4 py-2 btn-3d-orange text-white rounded-xl text-xs font-bold"><i class="fa-solid fa-handshake mr-1"></i> Setujui &amp; Potong Saldo</button>`}</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    async function approveMyPts(approvalId, btnEl = null) {
+      const approval = cacheDeductionApprovals.find(a => a.id === approvalId);
+      if (!approval || approval.approved) return;
+      const prop = cacheDeductionProposals.find(p => p.id === approval.proposal_id);
+      if (btnEl) { btnEl.disabled = true; btnEl.classList.add('btn-approved-dim'); btnEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i>Proses...`; }
+      const restoreBtn = () => { if (btnEl) { btnEl.disabled = false; btnEl.classList.remove('btn-approved-dim'); btnEl.innerHTML = `<i class="fa-solid fa-handshake mr-1"></i> Setujui &amp; Potong Saldo`; } };
+      const { error } = await sb.rpc('approve_pts_proposal', { p_approval_id: approvalId });
+      if (error) { restoreBtn(); return showToast('Gagal menyetujui PTS: ' + error.message, 'error'); }
+      showToast(prop ? `PTS "${prop.title}" disetujui & saldo otomatis terpotong ${formatRupiah(prop.amount)}.` : 'PTS disetujui & saldo otomatis terpotong.', 'success');
+      await refreshAllData(false);
+    }
+
+    function viewAuditDashboard() {
+      const anggota = cacheProfiles.filter(u => u.role === 'ANGGOTA');
+      const totalKas = anggota.reduce((s, u) => s + Number(u.balance || 0), 0);
+      const totalApprovedIn = cacheTransactions.filter(t => t.type === 'SETORAN' && t.status === 'APPROVED').reduce((s, t) => s + Number(t.amount), 0);
+      const totalApprovedOut = cacheTransactions.filter(t => t.type === 'PENCAIRAN' && t.status === 'APPROVED').reduce((s, t) => s + Number(t.amount), 0);
+      const expectedKas = totalApprovedIn - totalApprovedOut;
+      const isBalanced = totalKas === expectedKas;
+      return `<div class="p-4 rounded-2xl border flex items-center gap-3 ${isBalanced ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'}"><i class="fa-solid ${isBalanced ? 'fa-shield-check text-emerald-600' : 'fa-triangle-exclamation text-rose-600'} text-2xl"></i><div><p class="font-extrabold text-sm">Status Rekonsiliasi Kas: ${isBalanced ? 'SEIMBANG (VALID)' : 'DITEMUKAN SELISIH!'}</p><p class="text-xs">Total Saldo Anggota: <strong>${formatRupiah(totalKas)}</strong> vs Hitungan Mutasi: <strong>${formatRupiah(expectedKas)}</strong></p></div></div><div class="grid grid-cols-1 sm:grid-cols-3 gap-4"><div class="glass-panel rounded-3xl p-5 border border-white"><p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Log Audit</p><p class="text-3xl font-black text-dkblue-900 mt-1">${cacheAuditLogs.length}</p></div><div class="glass-panel rounded-3xl p-5 border border-white"><p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Setoran Masuk</p><p class="text-2xl font-black text-emerald-600 mt-1">${formatRupiah(totalApprovedIn)}</p></div><div class="glass-panel rounded-3xl p-5 border border-white"><p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Pencairan Keluar</p><p class="text-2xl font-black text-rose-600 mt-1">${formatRupiah(totalApprovedOut)}</p></div></div>${viewAuditLogs(true)}`;
+    }
+
+    function viewAuditLogs(compact = false) {
+      const logs = compact ? cacheAuditLogs.slice(0, 8) : cacheAuditLogs;
+      return `<div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between"><h3 class="font-extrabold text-dkblue-900 flex items-center gap-2"><i class="fa-solid fa-lock text-emerald-600"></i> Audit Trail (Realtime)</h3>${compact ? `<button onclick="setTab('audit_logs')" class="text-xs font-bold text-dkorange-600 hover:underline">Lihat Semua &rarr;</button>` : `<span class="text-xs font-bold text-slate-500">${logs.length} Aktivitas</span>`}</div><div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="bg-slate-50 text-slate-500 uppercase"><tr><th class="px-4 py-3">Waktu</th><th class="px-4 py-3">Pelaku</th><th class="px-4 py-3">Aksi</th><th class="px-4 py-3">Tabel</th><th class="px-4 py-3">ID Record</th></tr></thead><tbody class="divide-y divide-slate-100">${logs.length === 0 ? `<tr><td colspan="5" class="text-center py-6 text-slate-400">Belum ada log audit.</td></tr>` : logs.map(l => `<tr class="hover:bg-slate-50"><td class="px-4 py-3 text-slate-500 whitespace-nowrap">${formatDate(l.created_at)}</td><td class="px-4 py-3 font-bold text-slate-800">${escapeHtml(getUserName(l.actor_id))}</td><td class="px-4 py-3 font-mono font-bold text-dkblue-800">${escapeHtml(l.action)}</td><td class="px-4 py-3">${escapeHtml(l.table_name || '-')}</td><td class="px-4 py-3 font-mono text-[10px] text-slate-500">${escapeHtml(l.record_id || '-')}</td></tr>`).join('')}</tbody></table></div></div>`;
+    }
+
+    function viewAuditMembers() {
+      const list = cacheProfiles.filter(u => u.role === 'ANGGOTA');
+      return `<div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3.5">Anggota</th><th class="px-5 py-3.5 text-right">Saldo</th><th class="px-5 py-3.5 text-center">Status</th></tr></thead><tbody class="divide-y divide-slate-100">${list.map(u => `<tr class="hover:bg-slate-50"><td class="px-5 py-3.5 font-bold text-slate-800">${escapeHtml(u.full_name)} <span class="text-[11px] font-mono text-dkorange-600">(${escapeHtml(getMemberId(u))})</span><div class="text-[11px] font-normal text-slate-400">${escapeHtml(u.email)}</div></td><td class="px-5 py-3.5 text-right font-extrabold text-dkblue-800">${formatRupiah(u.balance)}</td><td class="px-5 py-3.5 text-center">${statusBadge(u.status)}</td></tr>`).join('')}</tbody></table></div></div>`;
+    }
+
+    function viewAllMutationsTable() {
+      const list = getFilteredMutations(false);
+      return `<div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="p-4 border-b border-slate-100 space-y-3"><div class="flex flex-wrap gap-2 justify-between items-center"><div class="flex flex-wrap gap-1.5">${['all', 'SETORAN', 'PENCAIRAN'].map(tp => `<button onclick="filterType='${tp}'; renderContent();" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${filterType === tp ? 'bg-dkorange-500 text-white' : 'bg-slate-100 text-slate-600'}">${tp === 'all' ? 'SEMUA TIPE' : tp}</button>`).join('')}</div><div class="flex flex-wrap gap-1.5 items-center">${['all', 'PENDING', 'APPROVED', 'REJECTED'].map(st => `<button onclick="filterStatus='${st}'; renderContent();" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${filterStatus === st ? 'bg-dkblue-700 text-white' : 'bg-slate-100 text-slate-600'}">${st === 'all' ? 'SEMUA STATUS' : st}</button>`).join('')}</div></div><div class="flex flex-wrap gap-2 justify-between items-center text-xs"><div class="flex flex-wrap items-center gap-2"><span class="font-bold text-slate-500 uppercase tracking-wider"><i class="fa-regular fa-calendar mr-1"></i>Periode:</span><input type="date" value="${filterStartDate}" onchange="filterStartDate=this.value; renderContent();" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 outline-none focus:ring-2 focus:ring-dkblue-600" /><span class="text-slate-400 font-bold">s/d</span><input type="date" value="${filterEndDate}" onchange="filterEndDate=this.value; renderContent();" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 outline-none focus:ring-2 focus:ring-dkblue-600" />${(filterStartDate || filterEndDate) ? `<button onclick="resetDateFilter()" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold transition"><i class="fa-solid fa-rotate-left mr-1"></i>Reset</button>` : ''}</div><div class="flex flex-wrap gap-1.5"><button onclick="printMutationsA4(false)" class="px-3.5 py-1.5 rounded-xl bg-dkblue-800 hover:bg-dkblue-900 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5"><i class="fa-solid fa-print"></i> Cetak A4</button><button onclick="exportMutationsXLS(false)" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5"><i class="fa-solid fa-file-excel"></i> Unduh XLS</button></div></div></div><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3">Tanggal</th><th class="px-5 py-3">Anggota</th><th class="px-5 py-3">Tipe</th><th class="px-5 py-3">Catatan</th><th class="px-5 py-3 text-right">Nominal</th><th class="px-5 py-3 text-center">Status</th></tr></thead><tbody class="divide-y divide-slate-100">${list.length === 0 ? `<tr><td colspan="6" class="text-center py-8 text-slate-400">Tidak ada data mutasi pada periode ini.</td></tr>` : list.map(t => `<tr class="hover:bg-slate-50"><td class="px-5 py-3 text-xs text-slate-500 whitespace-nowrap">${formatDate(t.created_at)}</td><td class="px-5 py-3 font-bold text-slate-800 whitespace-nowrap">${escapeHtml(getUserName(t.user_id))}</td><td class="px-5 py-3 font-bold ${t.type === 'SETORAN' ? 'text-emerald-700' : 'text-rose-700'}">${escapeHtml(t.type)}</td><td class="px-5 py-3 text-xs text-slate-600">${escapeHtml(cleanTransactionText(t.notes || '-'))}</td><td class="px-5 py-3 text-right font-extrabold ${t.type === 'SETORAN' ? 'text-emerald-600' : 'text-rose-600'}">${t.type === 'SETORAN' ? '+' : '-'}${formatRupiah(t.amount)}</td><td class="px-5 py-3 text-center">${statusBadge(t.status)}</td></tr>`).join('')}</tbody></table></div></div>`;
+    }
+
+    function viewAdminAnggotaPurna() {
+      const purna = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'DELETED');
+      return `
+        <div class="glass-panel rounded-3xl border border-white overflow-hidden">
+          <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
+            <div>
+              <h3 class="font-extrabold text-dkblue-900">Arsip Anggota Purna (${purna.length})</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Data anggota yang pengajuan hapus akunnya sudah disetujui.</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+                <tr>
+                  <th class="px-5 py-3.5 w-16 text-center">No</th>
+                  <th class="px-5 py-3.5">Nama Anggota</th>
+                  <th class="px-5 py-3.5">No. ID (HP Terakhir)</th>
+                  <th class="px-5 py-3.5">Alasan Keluar</th>
+                  <th class="px-5 py-3.5 text-center">Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${purna.length === 0 ? `<tr><td colspan="5" class="text-center py-8 text-slate-400">Belum ada data Anggota Purna.</td></tr>` : purna.map((u, idx) => `
+                  <tr class="hover:bg-slate-50">
+                    <td class="px-5 py-3.5 text-center font-bold text-slate-500">${idx + 1}</td>
+                    <td class="px-5 py-3.5 font-bold text-slate-800">${escapeHtml(u.full_name)}</td>
+                    <td class="px-5 py-3.5 font-mono text-slate-600">${escapeHtml(getMemberId(u))}</td>
+                    <td class="px-5 py-3.5 text-xs text-slate-600">${escapeHtml(u.deletion_reason || '-')}</td>
+                    <td class="px-5 py-3.5 text-center">${statusBadge(u.status)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function viewAnggotaPhoneChange() {
+      const myPhone = getMemberId(currentUser);
+      const anggotaAktif = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE');
+      const otherReqs = cachePhoneRequests.filter(r => r.status === 'PENDING' && r.user_id !== currentUser.id);
+      const myReqs = cachePhoneRequests.filter(r => r.user_id === currentUser.id);
+
+      return `
+        <div class="space-y-6">
+          ${otherReqs.length > 0 ? `
+            <div class="glass-panel rounded-3xl border border-amber-200 bg-amber-50/40 p-6 space-y-4">
+              <h3 class="font-extrabold text-dkblue-900 flex items-center gap-2">
+                <i class="fa-solid fa-bell text-dkorange-500"></i> Pemberitahuan Anggota Ganti Nomor
+              </h3>
+              <p class="text-xs text-slate-600">Klik tombol <strong>Approve</strong> untuk mengetahui &amp; menyetujui perubahan nomor anggota lain.</p>
+              <div class="space-y-3">
+                ${otherReqs.map(r => {
+                  const approvedBy = Array.isArray(r.approved_by) ? r.approved_by : [];
+                  const alreadyApproved = approvedBy.includes(currentUser.id);
+                  const totalOthers = Math.max(anggotaAktif.filter(u => u.id !== r.user_id).length, 1);
+                  return `
+                    <div class="p-4 rounded-2xl bg-white border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+                      <div>
+                        <p class="text-sm font-extrabold text-slate-900">${escapeHtml(r.nama_anggota)}</p>
+                        <p class="text-xs text-slate-600 mt-0.5">Mengubah nomor dari <strong class="font-mono text-rose-600">${escapeHtml(r.nomor_lama)}</strong> menjadi <strong class="font-mono text-emerald-700">${escapeHtml(r.nomor_baru)}</strong></p>
+                        <p class="text-[11px] text-slate-500 mt-0.5">Alasan: ${escapeHtml(r.alasan || '-')} &bull; Progres: <strong>${approvedBy.length}/${totalOthers} Anggota Approve</strong></p>
+                      </div>
+                      <div>
+                        ${alreadyApproved
+                          ? `<button disabled class="px-4 py-2 rounded-xl text-xs font-bold btn-approved-dim"><i class="fa-solid fa-check mr-1"></i>Sudah Approve</button>`
+                          : `<button onclick="approvePhoneChangeRequest('${r.id}', this)" class="px-4 py-2 btn-3d-orange text-white rounded-xl text-xs font-bold"><i class="fa-solid fa-thumbs-up mr-1"></i> Approve</button>`
+                        }
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="max-w-xl glass-panel rounded-3xl border border-white p-6 space-y-4">
+            <h3 class="font-extrabold text-dkblue-900 flex items-center gap-2"><i class="fa-solid fa-phone-flip text-dkorange-500"></i> Ajukan Ganti Nomor / No. ID</h3>
+            <p class="text-xs text-slate-500">Perubahan nomor memerlukan persetujuan (Approve) seluruh anggota aktif dan validasi akhir dari Admin.</p>
+            <form onsubmit="handleSubmitPhoneChange(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nomor Lama (Saat Ini)</label>
+                <input type="text" value="${escapeHtml(myPhone)}" disabled class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-600 font-mono font-bold text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nomor Baru (WA / HP)</label>
+                <input type="tel" id="phone-new" required placeholder="Contoh: 0812xxxxxxxx" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm font-mono font-bold bg-white outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Alasan Ganti Nomor</label>
+                <input type="text" id="phone-reason" required placeholder="Contoh: Nomor lama hilang / ganti kartu" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm bg-white outline-none" />
+              </div>
+              <button type="submit" class="w-full py-2.5 btn-3d-blue text-white font-bold rounded-xl text-sm"><i class="fa-solid fa-paper-plane mr-1"></i> Ajukan Ganti Nomor</button>
+            </form>
+          </div>
+
+          ${myReqs.length > 0 ? `
+            <div class="glass-panel rounded-3xl border border-white overflow-hidden">
+              <div class="px-5 py-3.5 border-b border-slate-100"><h3 class="font-extrabold text-dkblue-900 text-sm">Riwayat Pengajuan Saya</h3></div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-50 text-slate-500 uppercase"><tr><th class="px-5 py-3">Tanggal</th><th class="px-5 py-3">Nomor Lama &rarr; Baru</th><th class="px-5 py-3">Alasan</th><th class="px-5 py-3 text-center">Status</th></tr></thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${myReqs.map(r => `
+                      <tr>
+                        <td class="px-5 py-3 text-slate-500">${formatDate(r.created_at)}</td>
+                        <td class="px-5 py-3 font-mono font-bold">${escapeHtml(r.nomor_lama)} &rarr; <span class="text-emerald-700">${escapeHtml(r.nomor_baru)}</span></td>
+                        <td class="px-5 py-3 text-slate-600">${escapeHtml(r.alasan || '-')}</td>
+                        <td class="px-5 py-3 text-center">${statusBadge(r.status)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    async function handleSubmitPhoneChange(e) {
+      e.preventDefault();
+      const nomorLama = getMemberId(currentUser);
+      const nomorBaru = normalizePhoneId(document.getElementById('phone-new').value);
+      const alasan = document.getElementById('phone-reason').value.trim();
+      if (!nomorBaru) return showToast('Nomor baru wajib diisi dengan angka yang valid.', 'warning');
+      if (nomorBaru === normalizePhoneId(nomorLama)) return showToast('Nomor baru sama dengan nomor lama.', 'warning');
+
+      const { error } = await sb.from('pengajuan_ganti_nomor').insert({
+        user_id: currentUser.id,
+        nama_anggota: currentUser.full_name,
+        nomor_lama: nomorLama,
+        nomor_baru: nomorBaru,
+        alasan,
+        status: 'PENDING',
+        approved_by: []
+      });
+      if (error) return showToast('Gagal mengajukan ganti nomor: ' + error.message, 'error');
+      e.target.reset();
+      showToast('Pengajuan ganti nomor dikirim! Menunggu Approve anggota lain & Admin.', 'success');
+      refreshAllData(false);
+    }
+
+    async function approvePhoneChangeRequest(reqId, btnEl = null) {
+      const req = cachePhoneRequests.find(r => r.id === reqId);
+      if (!req) return;
+      const approvedBy = Array.isArray(req.approved_by) ? [...req.approved_by] : [];
+      if (approvedBy.includes(currentUser.id)) return;
+      approvedBy.push(currentUser.id);
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.classList.add('btn-approved-dim');
+        btnEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i>Proses...`;
+      }
+      const { error } = await sb.from('pengajuan_ganti_nomor').update({ approved_by: approvedBy }).eq('id', reqId);
+      if (error) {
+        if (btnEl) { btnEl.disabled = false; btnEl.classList.remove('btn-approved-dim'); btnEl.innerHTML = `<i class="fa-solid fa-thumbs-up mr-1"></i> Approve`; }
+        return showToast('Gagal approve: ' + error.message, 'error');
+      }
+      req.approved_by = approvedBy;
+      renderSidebar(); renderContent();
+      showToast('Terima kasih! Anda telah menyetujui perubahan nomor tersebut.', 'success');
+    }
+
+    function viewAdminApprovePhone() {
+      const anggotaAktif = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE');
+      return `
+        <div class="glass-panel rounded-3xl border border-white overflow-hidden">
+          <div class="p-4 sm:p-5 border-b border-slate-100">
+            <h3 class="font-extrabold text-dkblue-900">Approval Ganti Nomor Anggota (${cachePhoneRequests.length})</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Setelah seluruh anggota klik Approve, klik <strong>Setujui &amp; Update Nomor</strong> agar nomor anggota otomatis diperbarui.</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+                <tr>
+                  <th class="px-5 py-3.5">Anggota</th>
+                  <th class="px-5 py-3.5">Lama &rarr; Baru</th>
+                  <th class="px-5 py-3.5">Alasan</th>
+                  <th class="px-5 py-3.5 text-center">Progres Approve</th>
+                  <th class="px-5 py-3.5 text-center">Status</th>
+                  <th class="px-5 py-3.5 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${cachePhoneRequests.length === 0 ? `<tr><td colspan="6" class="text-center py-8 text-slate-400">Belum ada pengajuan ganti nomor.</td></tr>` : cachePhoneRequests.map(r => {
+                  const approvedBy = Array.isArray(r.approved_by) ? r.approved_by : [];
+                  const totalOthers = Math.max(anggotaAktif.filter(u => u.id !== r.user_id).length, 1);
+                  const allApproved = approvedBy.length >= totalOthers;
+                  return `
+                    <tr class="hover:bg-slate-50">
+                      <td class="px-5 py-3.5 font-bold text-slate-900">${escapeHtml(r.nama_anggota)}</td>
+                      <td class="px-5 py-3.5 font-mono text-xs"><span class="text-rose-600">${escapeHtml(r.nomor_lama)}</span> &rarr; <strong class="text-emerald-700">${escapeHtml(r.nomor_baru)}</strong></td>
+                      <td class="px-5 py-3.5 text-xs text-slate-600">${escapeHtml(r.alasan || '-')}</td>
+                      <td class="px-5 py-3.5 text-center text-xs font-bold ${allApproved ? 'text-emerald-700' : 'text-amber-600'}">${approvedBy.length}/${totalOthers} Setuju</td>
+                      <td class="px-5 py-3.5 text-center">${statusBadge(r.status)}</td>
+                      <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                        ${r.status === 'PENDING' ? `
+                          <button onclick="adminFinalizePhoneChange('${r.id}', 'APPROVED', this)" class="px-3 py-1.5 btn-3d-orange text-white rounded-lg text-xs font-bold mr-1">Setujui &amp; Update</button>
+                          <button onclick="adminFinalizePhoneChange('${r.id}', 'REJECTED', this)" class="px-3 py-1.5 bg-rose-50 text-rose-700 rounded-lg text-xs font-bold">Tolak</button>
+                        ` : `<button disabled class="px-3 py-1.5 rounded-lg text-xs font-bold btn-approved-dim">${escapeHtml(r.status)}</button>`}
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    async function adminFinalizePhoneChange(reqId, decision, btnEl = null) {
+      const req = cachePhoneRequests.find(r => r.id === reqId);
+      if (!req) return;
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.classList.add('btn-approved-dim');
+        btnEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i>Proses...`;
+      }
+      if (decision === 'APPROVED') {
+        const { error: errProf } = await sb.from('profiles')
+          .update({ phone: req.nomor_baru, member_code: req.nomor_baru })
+          .eq('id', req.user_id);
+        if (errProf) {
+          if (btnEl) { btnEl.disabled = false; btnEl.classList.remove('btn-approved-dim'); btnEl.innerText = 'Setujui & Update'; }
+          return showToast('Gagal update nomor profil: ' + errProf.message, 'error');
+        }
+      }
+      const { error } = await sb.from('pengajuan_ganti_nomor').update({ status: decision }).eq('id', reqId);
+      if (error) {
+        if (btnEl) { btnEl.disabled = false; btnEl.classList.remove('btn-approved-dim'); btnEl.innerText = 'Setujui & Update'; }
+        return showToast('Gagal update status pengajuan: ' + error.message, 'error');
+      }
+      showToast(decision === 'APPROVED' ? `Nomor ${req.nama_anggota} otomatis diperbarui menjadi ${req.nomor_baru}!` : 'Pengajuan ganti nomor ditolak.', 'success');
+      await refreshAllData(false);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme(localStorage.getItem('danakita_theme') || 'default');
+      clearLoginForm();
+      initSession();
+    });
+  </script>
+</body>
 </html>
