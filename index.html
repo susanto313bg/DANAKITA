@@ -56,10 +56,6 @@
       font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     }
 
-    .view-hidden {
-      display: none !important;
-    }
-
     body[data-theme="dark"] {
       --bg-main: #0f172a;
       --sidebar-bg: linear-gradient(160deg, #020617 0%, #0f172a 60%, #1e293b 100%);
@@ -324,7 +320,7 @@
   </div>
 
   <!-- VIEW 2: MAIN APP -->
-  <div id="app-view" class="view-hidden min-h-screen flex-col lg:flex-row">
+  <div id="app-view" class="hidden min-h-screen flex-col lg:flex-row">
     <header class="lg:hidden sidebar-gradient text-white px-4 py-3 flex items-center justify-between sticky top-0 z-30 shadow-md">
       <div class="flex items-center gap-2.5">
         <div class="w-9 h-9 rounded-xl btn-3d-orange flex items-center justify-center text-white text-sm"><i class="fa-solid fa-vault"></i></div>
@@ -435,17 +431,6 @@
     let cacheAnnouncements = [];
     let cachePhoneRequests = [];
     let annSubTab = 'active';
-
-    function setAppViewVisible(visible) {
-      const authView = document.getElementById('auth-view');
-      const appView = document.getElementById('app-view');
-      if (authView) authView.classList.toggle('view-hidden', visible);
-      if (appView) {
-        appView.classList.toggle('view-hidden', !visible);
-        appView.classList.toggle('flex', visible);
-      }
-      if (visible) window.scrollTo(0, 0);
-    }
 
     function normalizePhoneId(phone) {
       return String(phone ?? '').replace(/\D/g, '');
@@ -809,7 +794,9 @@
     sb.auth.onAuthStateChange((event) => {
       if (event === 'PASSWORD_RECOVERY') {
         isRecoveryMode = true;
-        setAppViewVisible(false);
+        document.getElementById('app-view').classList.add('hidden');
+        document.getElementById('app-view').classList.remove('flex');
+        document.getElementById('auth-view').classList.remove('hidden');
         switchAuthTab('reset');
         showToast('Silakan masukkan kata sandi baru Anda.', 'info');
       }
@@ -996,7 +983,9 @@
       await sb.auth.signOut();
       currentUser = null;
       clearLoginForm();
-      setAppViewVisible(false);
+      document.getElementById('app-view').classList.add('hidden');
+      document.getElementById('app-view').classList.remove('flex');
+      document.getElementById('auth-view').classList.remove('hidden');
       switchAuthTab('login');
       showToast('Berhasil keluar dari akun.', 'info');
     }
@@ -1037,7 +1026,9 @@
       }
       currentUser = profile;
       currentTab = 'dashboard';
-      setAppViewVisible(true);
+      document.getElementById('auth-view').classList.add('hidden');
+      document.getElementById('app-view').classList.remove('hidden');
+      document.getElementById('app-view').classList.add('flex');
       renderSidebar();
       renderContent();
       await refreshAllData(false);
@@ -1388,7 +1379,7 @@
       isRefreshingData = true;
       try {
         if (currentUser.role === 'ANGGOTA') {
-          const [{ data: me }, { data: txs }, { data: props }, { data: apps }, { data: anns }, { data: dir, error: rpcErr }, phoneRes] = await Promise.all([
+          const [{ data: me }, { data: txs }, { data: props }, { data: apps }, { data: anns }, { data: dir }, phoneRes] = await Promise.all([
             sb.from('profiles').select('*').eq('id', currentUser.id).single(),
             sb.from('transactions').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false }),
             sb.from('deduction_proposals').select('*').order('created_at', { ascending: false }),
@@ -1397,7 +1388,6 @@
             sb.rpc('get_member_directory'),
             sb.from('pengajuan_ganti_nomor').select('*').order('created_at', { ascending: false })
           ]);
-          if (rpcErr) console.error('RPC get_member_directory error:', rpcErr);
           if (me) currentUser = me;
           const dirList = Array.isArray(dir) ? dir : [];
           cacheProfiles = dirList.length > 0 ? dirList : (me ? [me] : []);
@@ -2540,15 +2530,41 @@
 
     function viewAnggotaPtsConsent() {
       const myApprovals = cacheDeductionApprovals.filter(a => a.user_id === currentUser.id);
+      const myBalance = Number(currentUser.balance || 0);
       return `
         <div class="space-y-4">
+          <div class="p-4 rounded-2xl bg-dkblue-50 border border-dkblue-100 flex items-center justify-between">
+            <span class="text-xs font-bold text-dkblue-800 uppercase tracking-wider">Saldo Anda Saat Ini</span>
+            <span class="text-lg font-black text-dkblue-900">${formatRupiah(myBalance)}</span>
+          </div>
           ${myApprovals.length === 0 ? `<div class="glass-panel rounded-3xl border border-white p-8 text-center text-sm text-slate-400">Saat ini tidak ada usulan Patungan Sosial (PTS).</div>` : myApprovals.map(a => {
             const p = cacheDeductionProposals.find(x => x.id === a.proposal_id);
             if (!p) return '';
+            const reqAmount = Number(p.amount || 0);
+            const isInsufficient = !a.approved && myBalance < reqAmount;
+            const shortage = Math.max(0, reqAmount - myBalance);
             return `
-              <div class="glass-panel rounded-3xl border border-white p-5 flex flex-wrap items-center justify-between gap-4">
-                <div><p class="font-extrabold text-dkblue-900">PTS: ${escapeHtml(p.title)}</p><p class="text-xs text-slate-500 mt-0.5">Potongan Otomatis: <strong class="text-rose-600">${formatRupiah(p.amount)}</strong> &bull; Status Usulan: <strong>${escapeHtml(p.status)}</strong></p></div>
-                <div>${a.approved ? `<span class="px-3.5 py-2 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-bold"><i class="fa-solid fa-circle-check mr-1"></i>Disetujui &amp; Saldo Terpotong</span>` : `<button onclick="approveMyPts('${a.id}', this)" class="px-4 py-2 btn-3d-orange text-white rounded-xl text-xs font-bold"><i class="fa-solid fa-handshake mr-1"></i> Setujui &amp; Potong Saldo</button>`}</div>
+              <div class="glass-panel rounded-3xl border ${isInsufficient ? 'border-rose-200 bg-rose-50/40' : 'border-white'} p-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <p class="font-extrabold text-dkblue-900">PTS: ${escapeHtml(p.title)}</p>
+                    <p class="text-xs text-slate-500 mt-0.5">Potongan Otomatis: <strong class="text-rose-600">${formatRupiah(reqAmount)}</strong> &bull; Status Usulan: <strong>${escapeHtml(p.status)}</strong></p>
+                  </div>
+                  <div>
+                    ${a.approved
+                      ? `<span class="px-3.5 py-2 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-bold"><i class="fa-solid fa-circle-check mr-1"></i>Disetujui &amp; Saldo Terpotong</span>`
+                      : isInsufficient
+                        ? `<button onclick="approveMyPts('${a.id}', this)" class="px-4 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 border border-rose-300 text-xs font-bold transition"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Saldo Kurang</button>`
+                        : `<button onclick="approveMyPts('${a.id}', this)" class="px-4 py-2 btn-3d-orange text-white rounded-xl text-xs font-bold"><i class="fa-solid fa-handshake mr-1"></i> Setujui &amp; Potong Saldo</button>`
+                    }
+                  </div>
+                </div>
+                ${isInsufficient ? `
+                  <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2">
+                    <i class="fa-solid fa-circle-exclamation text-rose-600 shrink-0"></i>
+                    <span>Saldo tidak cukup. Kurang <strong>${formatRupiah(shortage)}</strong> dari nominal PTS saran admin (${formatRupiah(reqAmount)}). Silakan lakukan setoran terlebih dahulu.</span>
+                  </div>
+                ` : ''}
               </div>
             `;
           }).join('')}
@@ -2560,6 +2576,12 @@
       const approval = cacheDeductionApprovals.find(a => a.id === approvalId);
       if (!approval || approval.approved) return;
       const prop = cacheDeductionProposals.find(p => p.id === approval.proposal_id);
+      const myBalance = Number(currentUser.balance || 0);
+      const reqAmount = Number(prop?.amount || 0);
+      if (prop && myBalance < reqAmount) {
+        const shortage = reqAmount - myBalance;
+        return showToast(`Saldo tidak cukup! Kurang ${formatRupiah(shortage)} dari nominal PTS (${formatRupiah(reqAmount)}).`, 'error');
+      }
       if (btnEl) { btnEl.disabled = true; btnEl.classList.add('btn-approved-dim'); btnEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i>Proses...`; }
       const restoreBtn = () => { if (btnEl) { btnEl.disabled = false; btnEl.classList.remove('btn-approved-dim'); btnEl.innerHTML = `<i class="fa-solid fa-handshake mr-1"></i> Setujui &amp; Potong Saldo`; } };
       const { error } = await sb.rpc('approve_pts_proposal', { p_approval_id: approvalId });
