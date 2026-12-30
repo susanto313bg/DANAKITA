@@ -389,6 +389,10 @@
               <i class="fa-regular fa-clock text-dkorange-500"></i>
               <span id="realtime-clock">-</span>
             </div>
+            <button onclick="setTab('announcements')" id="btn-notepad-top" title="Notepad Berita / Kotak Masuk" class="relative p-2.5 bg-white border border-slate-200 hover:bg-dkblue-50 text-dkblue-800 rounded-xl shadow-sm transition">
+              <i class="fa-solid fa-envelope-open-text text-sm"></i>
+              <span id="notepad-top-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-dkorange-500 text-white text-[10px] font-black flex items-center justify-center shadow">0</span>
+            </button>
             <button onclick="toggleNotifPanel()" id="btn-notif-bell" title="Notifikasi" class="relative p-2.5 bg-white border border-slate-200 hover:bg-dkblue-50 text-dkblue-800 rounded-xl shadow-sm transition">
               <i class="fa-solid fa-bell text-sm"></i>
               <span id="notif-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-black flex items-center justify-center shadow">0</span>
@@ -438,21 +442,71 @@
     let cacheAnnouncements = [];
     let annSubTab = 'active';
 
-    // === MANAJEMEN BERITA SUDAH DIBACA & RIWAYAT HAPUS BERITA ===
-    function getReadAnnIds() {
-      if (!currentUser) return [];
-      try { return JSON.parse(localStorage.getItem(`danakita_read_ann_${currentUser.id}`) || '[]'); } catch { return []; }
+    // === MANAJEMEN BERITA SUDAH DIBACA (TERPANTAU ADMIN) & RIWAYAT HAPUS BERITA ===
+    function getAnnReaders(ann) {
+      if (!ann) return [];
+      const dbReaders = Array.isArray(ann.read_by) ? ann.read_by : [];
+      try {
+        const localReaders = JSON.parse(localStorage.getItem(`danakita_ann_readers_${ann.id}`) || '[]');
+        return [...new Set([...dbReaders, ...localReaders])];
+      } catch {
+        return dbReaders;
+      }
     }
-    function markAnnAsRead(id) {
+
+    function getAnnTargetIds(ann, anggotaAktif) {
+      if (Array.isArray(ann.target_user_ids) && ann.target_user_ids.length > 0) {
+        return ann.target_user_ids;
+      }
+      return anggotaAktif.map(u => u.id);
+    }
+
+    function isAnnReadByUser(ann, userId) {
+      return getAnnReaders(ann).includes(userId);
+    }
+
+    async function markAnnAsRead(id) {
       if (!currentUser) return;
-      const list = getReadAnnIds();
-      if (!list.includes(id)) {
-        list.push(id);
-        localStorage.setItem(`danakita_read_ann_${currentUser.id}`, JSON.stringify(list));
+      const ann = cacheAnnouncements.find(a => a.id === id);
+      const readers = getAnnReaders(ann);
+      if (!readers.includes(currentUser.id)) {
+        readers.push(currentUser.id);
+        localStorage.setItem(`danakita_ann_readers_${id}`, JSON.stringify(readers));
+        if (ann) ann.read_by = readers;
+        // Coba simpan juga ke Supabase jika kolom read_by tersedia
+        try {
+          await sb.from('announcements').update({ read_by: readers }).eq('id', id);
+        } catch (_) {}
       }
       renderSidebar();
       renderContent();
-      showToast('Berita ditandai sudah dibaca dan disembunyikan.', 'info');
+      showToast('Pesan ditandai sudah dibaca dan notifikasi dibersihkan.', 'info');
+    }
+
+    function getUnreadAnnCountForTopBadge() {
+      if (!currentUser) return 0;
+      const anggotaAktif = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE');
+      if (currentUser.role === 'ADMIN') {
+        // Untuk Admin: hitung pesan yang MASIH punya anggota target belum membaca
+        return cacheAnnouncements.filter(a => {
+          const targets = getAnnTargetIds(a, anggotaAktif);
+          const readers = getAnnReaders(a);
+          return targets.some(uid => !readers.includes(uid));
+        }).length;
+      }
+      // Untuk Anggota / Audit: hitung pesan yang ditujukan ke dia dan belum dibaca
+      return cacheAnnouncements.filter(a => {
+        const isTarget = !Array.isArray(a.target_user_ids) || a.target_user_ids.length === 0 || a.target_user_ids.includes(currentUser.id);
+        return isTarget && !isAnnReadByUser(a, currentUser.id);
+      }).length;
+    }
+
+    function updateTopNotepadBadge() {
+      const badge = document.getElementById('notepad-top-badge');
+      if (!badge) return;
+      const count = getUnreadAnnCountForTopBadge();
+      badge.textContent = count > 9 ? '9+' : count;
+      badge.classList.toggle('hidden', count === 0);
     }
 
     function getDeletedAnnHistory() {
@@ -1272,10 +1326,7 @@
       const pendingPtsAdmin = cacheDeductionProposals.filter(p => p.status === 'PENDING').length;
       const pendingPtsMember = cacheDeductionApprovals.filter(a => a.user_id === currentUser.id && !a.approved).length;
 
-      const readIds = getReadAnnIds();
-      const unreadAnnCount = currentUser.role === 'ADMIN'
-        ? cacheAnnouncements.length
-        : cacheAnnouncements.filter(a => !readIds.includes(a.id)).length;
+      updateTopNotepadBadge();
 
       let nav = [];
       if (currentUser.role === 'ANGGOTA') {
@@ -1285,7 +1336,6 @@
           { id: 'withdraw', label: 'Ajukan Pencairan', icon: 'fa-circle-arrow-up' },
           { id: 'status_tracking', label: 'Status Pengajuan', icon: 'fa-hourglass-half', badge: pendingMyTrx },
           { id: 'pts_consent', label: 'Patungan Sosial (PTS)', icon: 'fa-hand-holding-heart', badge: pendingPtsMember },
-          { id: 'announcements', label: 'Papan Pengumuman', icon: 'fa-bullhorn', badge: unreadAnnCount },
           { id: 'mutations', label: 'Mutasi Saya', icon: 'fa-list-check' },
           { id: 'delete_account', label: 'Ajukan Hapus Akun', icon: 'fa-user-xmark' }
         ];
@@ -1296,7 +1346,6 @@
           { id: 'approve_deposits', label: 'Approval Setoran', icon: 'fa-hand-holding-dollar', badge: pendingSetor },
           { id: 'approve_withdrawals', label: 'Proses Pencairan', icon: 'fa-money-bill-transfer', badge: pendingCair },
           { id: 'pts_manage', label: 'Patungan Sosial (PTS)', icon: 'fa-hand-holding-heart', badge: pendingPtsAdmin },
-          { id: 'announcements', label: 'Notepad Berita', icon: 'fa-bullhorn', badge: unreadAnnCount },
           { id: 'approve_deletions', label: 'Approval Hapus Akun', icon: 'fa-user-slash', badge: pendingDel },
           { id: 'all_mutations', label: 'Semua Mutasi', icon: 'fa-receipt' }
         ];
@@ -1304,7 +1353,6 @@
         nav = [
           { id: 'dashboard', label: 'Overview Pengawasan', icon: 'fa-shield-halved' },
           { id: 'audit_logs', label: 'Audit Trail (Log)', icon: 'fa-clock-rotate-left', badge: cacheAuditLogs.length },
-          { id: 'announcements', label: 'Papan Pengumuman', icon: 'fa-bullhorn', badge: unreadAnnCount },
           { id: 'audit_members', label: 'Data Anggota & Saldo', icon: 'fa-users' },
           { id: 'all_mutations', label: 'Semua Mutasi', icon: 'fa-receipt' }
         ];
@@ -1362,28 +1410,30 @@
     function viewAnnouncements() {
       const isAdmin = currentUser.role === 'ADMIN';
       const anggotaAktif = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE');
-      const readIds = getReadAnnIds();
       const visibleAnnouncements = isAdmin
         ? cacheAnnouncements
-        : cacheAnnouncements.filter(a => !readIds.includes(a.id));
+        : cacheAnnouncements.filter(a => {
+            const isTarget = !Array.isArray(a.target_user_ids) || a.target_user_ids.length === 0 || a.target_user_ids.includes(currentUser.id);
+            return isTarget && !isAnnReadByUser(a, currentUser.id);
+          });
       const deletedHistory = getDeletedAnnHistory();
 
       return `
         ${isAdmin ? `
           <div class="glass-panel rounded-3xl border border-white p-6 space-y-4">
             <h3 class="font-extrabold text-dkblue-900 flex items-center gap-2">
-              <i class="fa-solid fa-note-sticky text-dkorange-500"></i> Tulis Berita / Pemberitahuan Baru
+              <i class="fa-solid fa-paper-plane text-dkorange-500"></i> Tulis Pesan / Berita Baru
             </h3>
             <form onsubmit="handleSendAnnouncement(event)" class="space-y-4">
-              <input type="text" id="ann-title" required placeholder="Judul (mis: Info Patungan Sosial Bulan Ini)" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-dkblue-600" />
-              <textarea id="ann-content" rows="4" required placeholder="Tulis isi pengumuman lengkap di sini..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-dkblue-600"></textarea>
+              <input type="text" id="ann-title" required placeholder="Judul pesan (mis: Info Patungan Sosial Bulan Ini)" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-dkblue-600" />
+              <textarea id="ann-content" rows="3" required placeholder="Tulis isi pesan lengkap di sini..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-dkblue-600"></textarea>
 
               <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
                 <div class="flex items-center justify-between">
-                  <span class="text-xs font-bold text-slate-700 uppercase tracking-wider">Penerima Berita (Hilangkan centang untuk mengecualikan)</span>
+                  <span class="text-xs font-bold text-slate-700 uppercase tracking-wider">Penerima (Hilangkan centang untuk mengecualikan)</span>
                   <button type="button" onclick="toggleAllAnnTargets(this)" class="text-[11px] font-bold text-dkblue-700 hover:underline">Pilih / Lepas Semua</button>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-40 overflow-y-auto custom-scrollbar">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-36 overflow-y-auto custom-scrollbar">
                   ${anggotaAktif.map(u => `
                     <label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer hover:border-dkblue-400">
                       <input type="checkbox" class="ann-target-cb accent-dkblue-700" value="${u.id}" checked />
@@ -1394,7 +1444,7 @@
               </div>
 
               <button type="submit" class="w-full sm:w-auto px-6 py-2.5 btn-3d-orange text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2">
-                <i class="fa-solid fa-paper-plane"></i> Kirim ke Anggota Terpilih
+                <i class="fa-solid fa-paper-plane"></i> Kirim ke Kotak Masuk
               </button>
             </form>
           </div>
@@ -1403,7 +1453,7 @@
         ${isAdmin ? `
           <div class="flex gap-2">
             <button onclick="annSubTab='active'; renderContent();" class="px-4 py-2 rounded-xl text-xs font-bold transition ${annSubTab === 'active' ? 'btn-3d-blue text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}">
-              <i class="fa-solid fa-bullhorn mr-1"></i> Berita Aktif (${visibleAnnouncements.length})
+              <i class="fa-solid fa-inbox mr-1"></i> Kotak Masuk / Terkirim (${visibleAnnouncements.length})
             </button>
             <button onclick="annSubTab='deleted'; renderContent();" class="px-4 py-2 rounded-xl text-xs font-bold transition ${annSubTab === 'deleted' ? 'btn-3d-orange text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}">
               <i class="fa-solid fa-clock-rotate-left mr-1"></i> Riwayat Hapus (${deletedHistory.length})
@@ -1412,32 +1462,62 @@
         ` : ''}
 
         ${(!isAdmin || annSubTab === 'active') ? `
-          <div class="space-y-3">
+          <div class="glass-panel rounded-3xl border border-white overflow-hidden">
             ${visibleAnnouncements.length === 0 ? `
-              <div class="glass-panel rounded-3xl border border-white p-8 text-center text-sm text-slate-400">
-                ${isAdmin ? 'Belum ada pengumuman aktif.' : 'Semua pengumuman sudah dibaca atau belum ada berita baru.'}
+              <div class="p-8 text-center text-sm text-slate-400">
+                <i class="fa-regular fa-envelope-open text-2xl mb-2 block text-slate-300"></i>
+                ${isAdmin ? 'Belum ada pesan di kotak masuk.' : 'Tidak ada pesan baru. Semua pesan sudah dibaca.'}
               </div>
-            ` : visibleAnnouncements.map(a => `
-              <div class="glass-panel rounded-3xl border border-white p-5 space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
-                  <h4 class="font-extrabold text-dkblue-900 flex items-center gap-2">
-                    <i class="fa-solid fa-bullhorn text-dkorange-500 text-xs"></i> ${escapeHtml(a.title)}
-                  </h4>
-                  <div class="flex items-center gap-2">
-                    <span class="text-[11px] text-slate-400">${formatDate(a.created_at)}</span>
-                    ${isAdmin ? `<button onclick="deleteAnnouncement('${a.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-bold transition" title="Hapus Berita"><i class="fa-solid fa-trash mr-1"></i>Hapus</button>` : ''}
-                  </div>
-                </div>
-                <p class="text-sm text-slate-700 whitespace-pre-line leading-relaxed">${escapeHtml(a.content)}</p>
-                ${!isAdmin ? `
-                  <div class="pt-1 flex justify-end">
-                    <button onclick="markAnnAsRead('${a.id}')" class="px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition flex items-center gap-1.5">
-                      <i class="fa-solid fa-check-double"></i> Sudah Dibaca &amp; Sembunyikan
-                    </button>
-                  </div>
-                ` : ''}
+            ` : `
+              <div class="divide-y divide-slate-100">
+                ${visibleAnnouncements.map(a => {
+                  const targets = getAnnTargetIds(a, anggotaAktif);
+                  const readers = getAnnReaders(a);
+                  const unreadIds = targets.filter(uid => !readers.includes(uid));
+                  const readCount = targets.length - unreadIds.length;
+                  const allRead = targets.length > 0 && unreadIds.length === 0;
+                  return `
+                    <div class="p-5 space-y-3 hover:bg-slate-50/70 transition">
+                      <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div class="flex items-start gap-3 min-w-0">
+                          <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${isAdmin ? (allRead ? 'bg-emerald-50 text-emerald-600' : 'bg-dkorange-50 text-dkorange-500') : 'bg-dkblue-50 text-dkblue-700'}">
+                            <i class="fa-solid ${allRead ? 'fa-envelope-open' : 'fa-envelope'}"></i>
+                          </div>
+                          <div class="min-w-0">
+                            <h4 class="font-extrabold text-dkblue-900 text-sm">${escapeHtml(a.title)}</h4>
+                            <p class="text-[11px] text-slate-400 mt-0.5">${formatDate(a.created_at)}</p>
+                          </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                          ${isAdmin ? `
+                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold border ${allRead ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'}">
+                              ${allRead ? '<i class="fa-solid fa-check-double mr-1"></i>Semua Sudah Baca' : `${readCount}/${targets.length} Baca (${unreadIds.length} Belum)`}
+                            </span>
+                            <button onclick="deleteAnnouncement('${a.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-bold transition" title="Hapus Pesan"><i class="fa-solid fa-trash"></i></button>
+                          ` : ''}
+                        </div>
+                      </div>
+                      <p class="text-sm text-slate-700 whitespace-pre-line leading-relaxed pl-12">${escapeHtml(a.content)}</p>
+                      ${isAdmin && targets.length > 0 ? `
+                        <div class="pl-12 pt-1 flex flex-wrap gap-1.5 items-center">
+                          ${unreadIds.length > 0 ? `
+                            <span class="text-[10px] font-bold text-rose-600 uppercase tracking-wider mr-1">Belum Baca:</span>
+                            ${unreadIds.map(uid => `<span class="px-2 py-0.5 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-semibold">${escapeHtml(getUserName(uid))}</span>`).join('')}
+                          ` : `<span class="text-[11px] font-bold text-emerald-600"><i class="fa-solid fa-circle-check mr-1"></i>Seluruh anggota penerima telah membaca pesan ini.</span>`}
+                        </div>
+                      ` : ''}
+                      ${!isAdmin ? `
+                        <div class="pl-12 pt-1 flex justify-end">
+                          <button onclick="markAnnAsRead('${a.id}')" class="px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-check-double"></i> Tandai Sudah Dibaca
+                          </button>
+                        </div>
+                      ` : ''}
+                    </div>
+                  `;
+                }).join('')}
               </div>
-            `).join('')}
+            `}
           </div>
         ` : `
           <div class="space-y-3">
