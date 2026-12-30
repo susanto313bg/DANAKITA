@@ -1563,7 +1563,6 @@
           { id: 'dashboard', label: 'Kartu Saldo & Ringkasan', icon: 'fa-wallet' },
           { id: 'member_list', label: 'Daftar Anggota DANAKITA', icon: 'fa-address-book' },
           { id: 'transfer_saldo', label: 'Transfer Antar ID', icon: 'fa-right-left' },
-          { id: 'deposit', label: 'Setor Tabungan', icon: 'fa-circle-arrow-down' },
           { id: 'withdraw', label: 'Ajukan Pencairan', icon: 'fa-circle-arrow-up' },
           { id: 'status_tracking', label: 'Status Pengajuan', icon: 'fa-hourglass-half', badge: pendingMyTrx },
           { id: 'pts_consent', label: 'Patungan Sosial (PTS)', icon: 'fa-hand-holding-heart', badge: pendingPtsMember },
@@ -1575,6 +1574,7 @@
         nav = [
           { id: 'dashboard', label: 'Dashboard Admin', icon: 'fa-gauge-high' },
           { id: 'member_list', label: 'Daftar Seluruh Anggota', icon: 'fa-address-book', badge: memberListBadge },
+          { id: 'terima_tunai', label: 'TERIMA TUNAI', icon: 'fa-money-bill-wave' },
           { id: 'approve_users', label: 'Approval Anggota', icon: 'fa-user-check', badge: pendingUsers },
           { id: 'approve_deposits', label: 'Approval Setoran', icon: 'fa-hand-holding-dollar', badge: pendingSetor },
           { id: 'approve_withdrawals', label: 'Proses Pencairan', icon: 'fa-money-bill-transfer', badge: pendingCair },
@@ -1633,6 +1633,7 @@
       } else if (currentUser.role === 'ADMIN') {
         if (currentTab === 'dashboard') { title.textContent = 'Dashboard Pengelola (ADMIN)'; sub.textContent = 'Kontrol kas, persetujuan anggota, dan verifikasi transaksi.'; c.innerHTML = viewAdminDashboard(); }
         else if (currentTab === 'member_list') { title.textContent = 'Daftar Seluruh Anggota'; sub.textContent = 'Nomor urut, No. ID (Nomor HP permanen), dan nama seluruh anggota.'; c.innerHTML = viewAdminMemberList(); }
+        else if (currentTab === 'terima_tunai') { title.textContent = 'TERIMA TUNAI'; sub.textContent = 'Pilih rekening anggota dan input nominal setoran tunai yang diterima. Saldo otomatis masuk ke rekening anggota.'; c.innerHTML = viewAdminTerimaTunai(); }
         else if (currentTab === 'approve_users') { title.textContent = 'Approval Pendaftaran Anggota'; sub.textContent = 'Setujui atau tolak calon anggota baru. No. ID permanen (tidak bisa diubah).'; c.innerHTML = viewAdminApproveUsers(); }
         else if (currentTab === 'approve_deposits') { title.textContent = 'Approval Setoran Dana'; sub.textContent = 'Verifikasi setoran anggota.'; c.innerHTML = viewAdminApproveTransactions('SETORAN'); }
         else if (currentTab === 'approve_withdrawals') { title.textContent = 'Approval & Proses Pencairan'; sub.textContent = 'Verifikasi saldo anggota sebelum menyetujui pencairan.'; c.innerHTML = viewAdminApproveTransactions('PENCAIRAN'); }
@@ -2258,9 +2259,8 @@
             </div>
           </div>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <button onclick="setTab('transfer_saldo')" class="btn-3d-orange text-white rounded-2xl p-4 font-bold text-sm flex items-center justify-center gap-2.5"><i class="fa-solid fa-right-left text-lg"></i> Transfer Antar ID</button>
-          <button onclick="setTab('deposit')" class="btn-3d-blue text-white rounded-2xl p-4 font-bold text-sm flex items-center justify-center gap-2.5"><i class="fa-solid fa-circle-arrow-down text-lg"></i> Setor Tabungan</button>
           <button onclick="setTab('withdraw')" class="bg-white border border-slate-200 hover:border-dkblue-400 text-dkblue-900 rounded-2xl p-4 font-bold text-sm shadow-sm flex items-center justify-center gap-2.5 transition"><i class="fa-solid fa-circle-arrow-up text-lg text-rose-500"></i> Ajukan Pencairan</button>
           <button onclick="setTab('status_tracking')" class="bg-white border border-slate-200 hover:border-amber-400 text-dkblue-900 rounded-2xl p-4 font-bold text-sm shadow-sm flex items-center justify-center gap-2.5 transition"><i class="fa-solid fa-hourglass-half text-lg text-amber-500"></i> Status (${pendingCount} Pending)</button>
         </div>
@@ -2394,6 +2394,151 @@
           </div>
         </div>
       `;
+    }
+
+
+    function viewAdminTerimaTunai() {
+      const anggota = cacheProfiles
+        .filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE')
+        .sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || ''), 'id'));
+
+      const recentTunai = cacheTransactions
+        .filter(t => t.type === 'SETORAN' && String(t.notes || '').includes('[TERIMA TUNAI]'))
+        .slice(0, 10);
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 glass-panel rounded-3xl border border-white p-6 sm:p-8 space-y-5">
+            <div class="p-4 rounded-2xl bg-dkblue-50 border border-dkblue-100 flex items-center gap-3">
+              <div class="w-11 h-11 rounded-2xl btn-3d-orange text-white flex items-center justify-center text-lg shrink-0">
+                <i class="fa-solid fa-money-bill-wave"></i>
+              </div>
+              <div>
+                <h3 class="font-extrabold text-dkblue-900 text-sm">Input Setoran Tunai Anggota</h3>
+                <p class="text-xs text-slate-600 mt-0.5">Saldo yang dikirim akan langsung berstatus <strong>APPROVED</strong> dan otomatis menambah saldo anggota tanpa perlu approval ulang.</p>
+              </div>
+            </div>
+
+            <form onsubmit="handleAdminTerimaTunai(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Pilih Rekening Anggota (No. ID &amp; Nama)</label>
+                <select id="tt-target-user-id" required onchange="previewTerimaTunaiTarget()" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm font-bold outline-none bg-white">
+                  <option value="">-- Pilih Rekening Anggota Tujuan --</option>
+                  ${anggota.map(u => {
+                    const rid = getMemberId(u);
+                    return `<option value="${escapeHtml(u.id)}">${escapeHtml(rid)} — ${escapeHtml(u.full_name)}</option>`;
+                  }).join('')}
+                </select>
+                <div id="tt-target-preview" class="hidden mt-2.5 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-3"></div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Nominal Diterima (Rp)</label>
+                <input type="text" inputmode="numeric" id="tt-amount" required oninput="formatRupiahInput(this)" placeholder="Contoh: 100.000" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-lg font-extrabold outline-none bg-white" />
+                <div class="flex flex-wrap gap-2 mt-2.5">
+                  ${[20000, 50000, 100000, 200000, 500000, 1000000].map(n => `<button type="button" onclick="const i=document.getElementById('tt-amount'); i.value='${formatNumberDot(n)}'; formatRupiahInput(i);" class="px-3 py-1 rounded-lg bg-dkblue-50 hover:bg-dkblue-100 text-dkblue-700 text-xs font-bold transition">${formatRupiah(n)}</button>`).join('')}
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Catatan (Opsional)</label>
+                <input type="text" id="tt-notes" placeholder="Contoh: Setoran tunai minggu ke-4" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm outline-none bg-white" />
+              </div>
+
+              <button type="submit" id="btn-tt-submit" class="w-full py-3.5 btn-3d-orange text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2">
+                <i class="fa-solid fa-paper-plane"></i> Kirim Saldo (Otomatis Masuk)
+              </button>
+            </form>
+          </div>
+
+          <div class="glass-panel rounded-3xl border border-white p-6 space-y-4">
+            <h3 class="font-extrabold text-dkblue-900 text-sm flex items-center gap-2">
+              <i class="fa-solid fa-clock-rotate-left text-dkorange-500"></i> 10 Terima Tunai Terakhir
+            </h3>
+            ${recentTunai.length === 0 ? `<p class="text-xs text-slate-400 py-6 text-center">Belum ada riwayat Terima Tunai.</p>` : `
+              <div class="space-y-2.5 max-h-96 overflow-y-auto custom-scrollbar pr-1">
+                ${recentTunai.map(t => `
+                  <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-xs font-extrabold text-slate-800 truncate">${escapeHtml(getUserName(t.user_id))}</span>
+                      <span class="text-xs font-black text-emerald-600 whitespace-nowrap">+${formatRupiah(t.amount)}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 truncate">${escapeHtml(cleanTransactionText(String(t.notes || '').replace('[TERIMA TUNAI]', '').trim() || 'Terima Tunai'))}</p>
+                    <p class="text-[10px] text-slate-400">${formatDate(t.created_at)}</p>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function previewTerimaTunaiTarget() {
+      const uid = document.getElementById('tt-target-user-id')?.value || '';
+      const box = document.getElementById('tt-target-preview');
+      if (!box) return;
+      if (!uid) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      const member = cacheProfiles.find(u => u.id === uid);
+      if (!member) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold text-emerald-700 uppercase tracking-wider">Rekening Tujuan Dipilih</p>
+          <p class="text-sm font-black text-emerald-950 truncate">${escapeHtml(member.full_name)}</p>
+          <p class="text-[11px] font-mono font-bold text-emerald-700">${escapeHtml(getMemberId(member))}</p>
+        </div>
+        <div class="text-right shrink-0">
+          <p class="text-[10px] font-bold text-emerald-700 uppercase tracking-wider">Saldo Saat Ini</p>
+          <p class="text-base font-black text-emerald-900">${formatRupiah(member.balance)}</p>
+        </div>
+      `;
+    }
+
+    async function handleAdminTerimaTunai(e) {
+      e.preventDefault();
+      const targetUserId = document.getElementById('tt-target-user-id').value;
+      const amount = parseRupiahInput(document.getElementById('tt-amount').value);
+      const notes = document.getElementById('tt-notes').value.trim();
+
+      if (!targetUserId) return showToast('Pilih rekening anggota terlebih dahulu.', 'warning');
+      if (amount <= 0) return showToast('Nominal harus lebih dari Rp 0.', 'warning');
+
+      const member = cacheProfiles.find(u => u.id === targetUserId);
+      const memberName = member ? member.full_name : 'Anggota';
+
+      const btn = document.getElementById('btn-tt-submit');
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Mengirim Saldo...`;
+
+      const { data, error } = await sb.rpc('admin_terima_tunai', {
+        p_target_user_id: targetUserId,
+        p_amount: amount,
+        p_notes: notes || null,
+        p_session_id: getLocalSessionId() || null
+      });
+
+      btn.disabled = false;
+      btn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> Kirim Saldo (Otomatis Masuk)`;
+
+      if (error) {
+        return showToast('Gagal kirim saldo: ' + error.message, 'error');
+      }
+      if (data && data.ok === false) {
+        return showToast(data.message || 'Gagal kirim saldo.', 'error');
+      }
+
+      e.target.reset();
+      previewTerimaTunaiTarget();
+      showToast(data?.message || `Saldo ${memberName} berhasil ditambah ${formatRupiah(amount)}!`, 'success');
+      await refreshAllData(false);
     }
 
     function viewAdminApproveUsers() {
