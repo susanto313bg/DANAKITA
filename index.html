@@ -90,9 +90,7 @@
       box-shadow: 0 4px 0 #003B73, 0 8px 16px -4px rgba(0, 59, 115, 0.35);
       transition: transform 0.12s ease, box-shadow 0.12s ease;
     }
-    .btn-3d-blue:hover:not(:disabled) {
-      filter: brightness(1.05);
-    }
+    .btn-3d-blue:hover:not(:disabled) { filter: brightness(1.05); }
     .btn-3d-blue:active:not(:disabled) {
       transform: translateY(2px);
       box-shadow: 0 2px 0 #003B73, 0 4px 8px -2px rgba(0, 59, 115, 0.3);
@@ -103,9 +101,7 @@
       box-shadow: 0 4px 0 #b63f0e, 0 8px 16px -4px rgba(243, 112, 33, 0.4);
       transition: transform 0.12s ease, box-shadow 0.12s ease;
     }
-    .btn-3d-orange:hover:not(:disabled) {
-      filter: brightness(1.05);
-    }
+    .btn-3d-orange:hover:not(:disabled) { filter: brightness(1.05); }
     .btn-3d-orange:active:not(:disabled) {
       transform: translateY(2px);
       box-shadow: 0 2px 0 #b63f0e, 0 4px 8px -2px rgba(243, 112, 33, 0.35);
@@ -118,10 +114,7 @@
       cursor: not-allowed !important;
     }
 
-    body[data-theme="dark"] .glass-panel {
-      border-color: #334155 !important;
-      color: #e2e8f0;
-    }
+    body[data-theme="dark"] .glass-panel { border-color: #334155 !important; color: #e2e8f0; }
     body[data-theme="dark"] .text-slate-800,
     body[data-theme="dark"] .text-slate-900,
     body[data-theme="dark"] .text-dkblue-900 { color: #f1f5f9 !important; }
@@ -197,11 +190,11 @@
       <div id="login-card" class="glass-panel rounded-3xl border border-white p-6 sm:p-8 space-y-5 shadow-2xl">
         <div>
           <h2 class="text-xl font-extrabold text-dkblue-900">Masuk ke DANAKITA</h2>
-          <p class="text-xs text-slate-500 mt-1">Gunakan email atau nomor WA/HP terdaftar dan kata sandi Anda.</p>
+          <p class="text-xs text-slate-500 mt-1">Gunakan email atau nomor WA/HP (No. ID rekening) terdaftar dan kata sandi Anda.</p>
         </div>
         <form id="login-form" autocomplete="off" class="space-y-4">
           <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Email atau No. WA / HP</label>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Email atau No. ID (WA / HP)</label>
             <div class="relative">
               <i class="fa-regular fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
               <input type="text" id="login-email" required autocomplete="off" placeholder="nama@email.com atau 0812xxxxxxxx" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 focus:border-dkblue-600 text-sm outline-none bg-white" />
@@ -226,7 +219,7 @@
       <div id="register-card" class="hidden glass-panel rounded-3xl border border-white p-6 sm:p-8 space-y-5 shadow-2xl">
         <div>
           <h2 class="text-xl font-extrabold text-dkblue-900">Pendaftaran Anggota Baru</h2>
-          <p class="text-xs text-slate-500 mt-1">Akun baru otomatis berstatus <span class="font-bold text-amber-600">PENDING</span> hingga disetujui <strong>ADMIN</strong>.</p>
+          <p class="text-xs text-slate-500 mt-1">No. HP pendaftaran otomatis menjadi <strong>No. ID Rekening</strong> permanen. Akun berstatus <span class="font-bold text-amber-600">PENDING</span> hingga disetujui <strong>ADMIN</strong>.</p>
         </div>
         <form id="register-form" autocomplete="off" class="space-y-3.5">
           <div>
@@ -234,7 +227,7 @@
             <input type="text" id="reg-name" required placeholder="Contoh: Dewi Lestari" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm outline-none bg-white" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">No. WhatsApp / HP</label>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">No. WhatsApp / HP (Otomatis No. ID Rekening)</label>
             <input type="tel" id="reg-phone" required placeholder="0812xxxxxxxx" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm outline-none bg-white" />
           </div>
           <div>
@@ -424,6 +417,7 @@
     let filterStartDate = '';
     let filterEndDate = '';
     let statusTrackType = 'all';
+    let memberSearchQuery = '';
     let pendingConfirmAction = null;
     let realtimeChannel = null;
     let isRecoveryMode = false;
@@ -434,6 +428,26 @@
     let cacheDeductionProposals = [], cacheDeductionApprovals = [];
     let cacheAnnouncements = [];
     let annSubTab = 'active';
+
+    function normalizePhoneId(phone) {
+      return String(phone ?? '').replace(/\D/g, '');
+    }
+
+    function getMemberId(profile) {
+      if (!profile) return '-';
+      const cleanPhone = normalizePhoneId(profile.phone);
+      const cleanCode = normalizePhoneId(profile.member_code);
+      return cleanPhone || cleanCode || profile.member_code || '-';
+    }
+
+    // Hilangkan UUID/kode internal di tampilan riwayat & catatan
+    function cleanTransactionText(text) {
+      if (!text) return '-';
+      return String(text)
+        .replace(/\s*\[#?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\]/gi, '')
+        .replace(/\s*\(#?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\)/gi, '')
+        .trim() || '-';
+    }
 
     function getAnnReaders(ann) {
       if (!ann) return [];
@@ -465,9 +479,7 @@
         readers.push(currentUser.id);
         localStorage.setItem(`danakita_ann_readers_${id}`, JSON.stringify(readers));
         if (ann) ann.read_by = readers;
-        try {
-          await sb.from('announcements').update({ read_by: readers }).eq('id', id);
-        } catch (_) {}
+        try { await sb.from('announcements').update({ read_by: readers }).eq('id', id); } catch (_) {}
       }
       renderSidebar();
       renderContent();
@@ -568,12 +580,7 @@
     function showSystemNotif(title, body) {
       if (!('Notification' in window) || Notification.permission !== 'granted') return;
       try {
-        const n = new Notification(title, {
-          body,
-          icon: '192_.png',
-          badge: '192_.png',
-          vibrate: [200, 100, 200]
-        });
+        const n = new Notification(title, { body, icon: '192_.png', badge: '192_.png', vibrate: [200, 100, 200] });
         n.onclick = () => { window.focus(); n.close(); };
       } catch (_) {}
     }
@@ -772,11 +779,12 @@
 
       let emailToLogin = rawInput;
       if (!rawInput.includes('@')) {
-        const { data: foundEmail, error: rpcErr } = await sb.rpc('get_email_by_phone', { p_phone: rawInput });
+        const cleanPhone = normalizePhoneId(rawInput);
+        const { data: foundEmail, error: rpcErr } = await sb.rpc('get_email_by_phone', { p_phone: cleanPhone || rawInput });
         if (rpcErr || !foundEmail) {
           btn.disabled = false;
           btn.innerHTML = `<i class="fa-solid fa-right-to-bracket"></i> Masuk Sekarang`;
-          return showToast('Nomor WA/HP tidak ditemukan atau belum terdaftar.', 'error');
+          return showToast('Nomor ID / WA / HP tidak ditemukan atau belum terdaftar.', 'error');
         }
         emailToLogin = foundEmail;
       }
@@ -795,31 +803,41 @@
     document.getElementById('register-form').addEventListener('submit', async e => {
       e.preventDefault();
       const full_name = document.getElementById('reg-name').value.trim();
-      const phone = document.getElementById('reg-phone').value.trim();
+      const rawPhone = document.getElementById('reg-phone').value.trim();
+      const phone = normalizePhoneId(rawPhone) || rawPhone;
+      const member_code = phone; // No. ID = Nomor HP saat pendaftaran
       const email = document.getElementById('reg-email').value.trim();
       const password = document.getElementById('reg-password').value;
       const passwordConfirm = document.getElementById('reg-password-confirm').value;
 
-      if (password !== passwordConfirm) {
-        return showToast('Verifikasi ulang kata sandi tidak cocok!', 'error');
-      }
+      if (!phone) return showToast('Nomor HP/WA wajib diisi untuk No. ID rekening!', 'error');
+      if (password !== passwordConfirm) return showToast('Verifikasi ulang kata sandi tidak cocok!', 'error');
 
       const btn = document.getElementById('btn-reg-submit');
       btn.disabled = true;
       btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Memproses...`;
-      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name, phone } } });
+      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name, phone, member_code } } });
       btn.disabled = false;
       btn.innerHTML = `<i class="fa-solid fa-user-plus"></i> Ajukan Pendaftaran`;
       if (error) return showToast('Gagal daftar: ' + error.message, 'error');
 
       pendingOtpEmail = email;
-      pendingRegProfile = { id: data.user?.id, full_name, email, phone };
+      pendingRegProfile = { id: data.user?.id, full_name, email, phone, member_code };
       document.getElementById('otp-email-display').textContent = email;
 
       if (data.session && data.user) {
-        await sb.from('profiles').insert({ id: data.user.id, full_name, email, phone, role: 'ANGGOTA', status: 'PENDING', balance: 0 });
+        await sb.from('profiles').insert({
+          id: data.user.id,
+          full_name,
+          email,
+          phone,
+          member_code,
+          role: 'ANGGOTA',
+          status: 'PENDING',
+          balance: 0
+        });
         await sb.auth.signOut();
-        showToast('Pendaftaran berhasil! Tunggu persetujuan ADMIN.', 'success');
+        showToast(`Pendaftaran berhasil! No. ID Rekening Anda: ${member_code}. Tunggu persetujuan ADMIN.`, 'success');
         e.target.reset();
         switchAuthTab('login');
         return;
@@ -847,6 +865,7 @@
           full_name: pendingRegProfile.full_name,
           email: pendingRegProfile.email,
           phone: pendingRegProfile.phone,
+          member_code: pendingRegProfile.member_code || pendingRegProfile.phone,
           role: 'ANGGOTA',
           status: 'PENDING',
           balance: 0
@@ -876,11 +895,12 @@
 
       let targetEmail = rawInput;
       if (!rawInput.includes('@')) {
-        const { data: foundEmail, error: rpcErr } = await sb.rpc('get_email_by_phone', { p_phone: rawInput });
+        const cleanPhone = normalizePhoneId(rawInput);
+        const { data: foundEmail, error: rpcErr } = await sb.rpc('get_email_by_phone', { p_phone: cleanPhone || rawInput });
         if (rpcErr || !foundEmail) {
           btn.disabled = false;
           btn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> Kirim Link Reset Password`;
-          return showToast('Nomor WA/HP tidak ditemukan.', 'error');
+          return showToast('Nomor ID / WA / HP tidak ditemukan.', 'error');
         }
         targetEmail = foundEmail;
       }
@@ -977,9 +997,7 @@
 
     function exportMutationsXLS(isMemberOnly = false) {
       const list = getFilteredMutations(isMemberOnly);
-      if (list.length === 0) {
-        return showToast('Tidak ada data mutasi untuk diunduh pada filter ini.', 'warning');
-      }
+      if (list.length === 0) return showToast('Tidak ada data mutasi untuk diunduh pada filter ini.', 'warning');
 
       const today = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
       const titleText = isMemberOnly ? `LAPORAN MUTASI SAYA — ${escapeHtml(currentUser.full_name)}` : 'LAPORAN SEMUA MUTASI TRANSAKSI DANAKITA';
@@ -988,13 +1006,14 @@
       const rowsHtml = list.map((t, i) => {
         const bg = i % 2 === 0 ? '#FFFFFF' : '#EEF6FC';
         const nominalStr = (t.type === 'SETORAN' ? '+' : '-') + formatRupiah(t.amount);
+        const cleanNotes = cleanTransactionText(t.notes || '-');
         return `
           <tr>
             <td style="background:${bg}; text-align:center; vertical-align:middle; border:1px solid #cbd5e1; padding:8px;">${i + 1}</td>
             <td style="background:${bg}; text-align:center; vertical-align:middle; border:1px solid #cbd5e1; padding:8px;">${formatDate(t.created_at)}</td>
             ${isMemberOnly ? '' : `<td style="background:${bg}; text-align:center; vertical-align:middle; border:1px solid #cbd5e1; padding:8px;">${escapeHtml(getUserName(t.user_id))}</td>`}
             <td style="background:${bg}; text-align:center; vertical-align:middle; border:1px solid #cbd5e1; padding:8px; font-weight:bold;">${escapeHtml(t.type)}</td>
-            <td style="background:${bg}; text-align:center; vertical-align:middle; border:1px solid #cbd5e1; padding:8px;">${escapeHtml(t.notes || '-')}</td>
+            <td style="background:${bg}; text-align:center; vertical-align:middle; border:1px solid #cbd5e1; padding:8px;">${escapeHtml(cleanNotes)}</td>
             <td style="background:${bg}; text-align:center; vertical-align:middle; border:1px solid #cbd5e1; padding:8px; font-weight:bold;">${nominalStr}</td>
             <td style="background:${bg}; text-align:center; vertical-align:middle; border:1px solid #cbd5e1; padding:8px; font-weight:bold;">${escapeHtml(t.status)}</td>
           </tr>
@@ -1013,12 +1032,8 @@
         </head>
         <body>
           <table>
-            <tr>
-              <td colspan="${colSpan}" style="text-align:center; font-size:14pt; font-weight:bold; color:#003B73; padding:10px;">${titleText}</td>
-            </tr>
-            <tr>
-              <td colspan="${colSpan}" style="text-align:center; font-size:10pt; color:#475569; padding-bottom:10px;">Periode: ${periodText} | Tanggal Unduh: ${today}</td>
-            </tr>
+            <tr><td colspan="${colSpan}" style="text-align:center; font-size:14pt; font-weight:bold; color:#003B73; padding:10px;">${titleText}</td></tr>
+            <tr><td colspan="${colSpan}" style="text-align:center; font-size:10pt; color:#475569; padding-bottom:10px;">Periode: ${periodText} | Tanggal Unduh: ${today}</td></tr>
             <tr>
               <th style="width:45px;">NO</th>
               <th style="width:160px;">TANGGAL</th>
@@ -1048,9 +1063,7 @@
 
     function printMutationsA4(isMemberOnly = false) {
       const list = getFilteredMutations(isMemberOnly);
-      if (list.length === 0) {
-        return showToast('Tidak ada data mutasi untuk dicetak pada filter ini.', 'warning');
-      }
+      if (list.length === 0) return showToast('Tidak ada data mutasi untuk dicetak pada filter ini.', 'warning');
 
       const today = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
       const titleText = isMemberOnly ? `LAPORAN MUTASI SAYA — ${escapeHtml(currentUser.full_name)}` : 'LAPORAN MUTASI TRANSAKSI DANAKITA';
@@ -1065,16 +1078,14 @@
           <td>${formatDate(t.created_at)}</td>
           ${isMemberOnly ? '' : `<td>${escapeHtml(getUserName(t.user_id))}</td>`}
           <td><strong>${escapeHtml(t.type)}</strong></td>
-          <td>${escapeHtml(t.notes || '-')}</td>
+          <td>${escapeHtml(cleanTransactionText(t.notes || '-'))}</td>
           <td><strong>${t.type === 'SETORAN' ? '+' : '-'}${formatRupiah(t.amount)}</strong></td>
           <td><strong>${escapeHtml(t.status)}</strong></td>
         </tr>
       `).join('');
 
       const win = window.open('', '_blank', 'noopener,noreferrer,width=900,height=700');
-      if (!win) {
-        return showToast('Izinkan pop-up browser untuk mencetak dokumen A4.', 'warning');
-      }
+      if (!win) return showToast('Izinkan pop-up browser untuk mencetak dokumen A4.', 'warning');
 
       win.document.write(`
         <!DOCTYPE html>
@@ -1103,14 +1114,8 @@
           </style>
         </head>
         <body>
-          <div class="kop">
-            <h1>DANA<span>KITA</span></h1>
-            <p>${titleText}</p>
-          </div>
-          <div class="meta">
-            <div><strong>Periode:</strong> ${periodText}</div>
-            <div><strong>Tanggal Cetak:</strong> ${today}</div>
-          </div>
+          <div class="kop"><h1>DANA<span>KITA</span></h1><p>${titleText}</p></div>
+          <div class="meta"><div><strong>Periode:</strong> ${periodText}</div><div><strong>Tanggal Cetak:</strong> ${today}</div></div>
           <table>
             <thead>
               <tr>
@@ -1127,31 +1132,16 @@
           </table>
           <div class="summary">
             <table>
-              <tr>
-                <td style="background:#EEF6FC;">Total Setoran (Approved)</td>
-                <td class="val" style="color:#059669;">${formatRupiah(totalSetor)}</td>
-              </tr>
-              <tr>
-                <td>Total Pencairan (Approved)</td>
-                <td class="val" style="color:#dc2626;">${formatRupiah(totalCair)}</td>
-              </tr>
-              <tr>
-                <td style="background:#003B73; color:#FFFFFF; font-weight:bold;">Selisih Bersih</td>
-                <td class="val" style="background:#003B73; color:#FFFFFF;">${formatRupiah(totalSetor - totalCair)}</td>
-              </tr>
+              <tr><td style="background:#EEF6FC;">Total Setoran (Approved)</td><td class="val" style="color:#059669;">${formatRupiah(totalSetor)}</td></tr>
+              <tr><td>Total Pencairan (Approved)</td><td class="val" style="color:#dc2626;">${formatRupiah(totalCair)}</td></tr>
+              <tr><td style="background:#003B73; color:#FFFFFF; font-weight:bold;">Selisih Bersih</td><td class="val" style="background:#003B73; color:#FFFFFF;">${formatRupiah(totalSetor - totalCair)}</td></tr>
             </table>
           </div>
           <div class="footer">
             <div>Dicetak otomatis dari sistem DANAKITA (${list.length} transaksi)</div>
-            <div class="ttd">
-              <div>Mengetahui,</div>
-              <div class="ttd-space"></div>
-              <div style="border-top:1px solid #334155; padding-top:3px;"><strong>${escapeHtml(currentUser.full_name)}</strong> (${escapeHtml(currentUser.role)})</div>
-            </div>
+            <div class="ttd"><div>Mengetahui,</div><div class="ttd-space"></div><div style="border-top:1px solid #334155; padding-top:3px;"><strong>${escapeHtml(currentUser.full_name)}</strong> (${escapeHtml(currentUser.role)})</div></div>
           </div>
-          <script>
-            window.onload = function() { window.print(); };
-          <\/script>
+          <script>window.onload = function() { window.print(); };<\/script>
         </body>
         </html>
       `);
@@ -1202,11 +1192,7 @@
           } else if (currentUser?.role === 'ANGGOTA' && payload.new?.user_id === currentUser.id && payload.eventType === 'UPDATE') {
             if (payload.new.status !== payload.old?.status) {
               const ok = payload.new.status === 'APPROVED';
-              pushNotif(
-                `${payload.new.type} ${payload.new.status}`,
-                `Nominal ${formatRupiah(payload.new.amount)} telah ${ok ? 'DISETUJUI' : 'DITOLAK'}.`,
-                ok ? 'success' : 'error'
-              );
+              pushNotif(`${payload.new.type} ${payload.new.status}`, `Nominal ${formatRupiah(payload.new.amount)} telah ${ok ? 'DISETUJUI' : 'DITOLAK'}.`, ok ? 'success' : 'error');
             }
           }
           refreshAllData(false);
@@ -1233,22 +1219,24 @@
     async function refreshAllData(notify = false) {
       if (!currentUser) return;
       if (currentUser.role === 'ANGGOTA') {
-        const [{ data: me }, { data: txs }, { data: props }, { data: apps }, { data: anns }] = await Promise.all([
+        const [{ data: me }, { data: txs }, { data: props }, { data: apps }, { data: anns }, { data: dir }] = await Promise.all([
           sb.from('profiles').select('*').eq('id', currentUser.id).single(),
           sb.from('transactions').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false }),
           sb.from('deduction_proposals').select('*').order('created_at', { ascending: false }),
           sb.from('deduction_approvals').select('*').eq('user_id', currentUser.id),
-          sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(20)
+          sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(20),
+          sb.rpc('get_member_directory')
         ]);
         if (me) currentUser = me;
-        cacheProfiles = me ? [me] : [];
+        const dirList = Array.isArray(dir) ? dir : [];
+        cacheProfiles = dirList.length > 0 ? dirList : (me ? [me] : []);
         cacheTransactions = txs || [];
         cacheDeductionProposals = props || [];
         cacheDeductionApprovals = apps || [];
         cacheAnnouncements = anns || [];
       } else if (currentUser.role === 'ADMIN') {
         const [{ data: profs }, { data: txs }, { data: props }, { data: apps }, { data: anns }] = await Promise.all([
-          sb.from('profiles').select('*').order('created_at', { ascending: false }),
+          sb.from('profiles').select('*').order('full_name', { ascending: true }),
           sb.from('transactions').select('*').order('created_at', { ascending: false }),
           sb.from('deduction_proposals').select('*').order('created_at', { ascending: false }),
           sb.from('deduction_approvals').select('*'),
@@ -1263,7 +1251,7 @@
         if (me) currentUser = me;
       } else {
         const [{ data: profs }, { data: txs }, { data: logs }, { data: props }, { data: apps }, { data: anns }] = await Promise.all([
-          sb.from('profiles').select('*').order('created_at', { ascending: false }),
+          sb.from('profiles').select('*').order('full_name', { ascending: true }),
           sb.from('transactions').select('*').order('created_at', { ascending: false }),
           sb.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(150),
           sb.from('deduction_proposals').select('*').order('created_at', { ascending: false }),
@@ -1290,6 +1278,7 @@
       filterType = 'all';
       filterStartDate = '';
       filterEndDate = '';
+      memberSearchQuery = '';
       if (window.innerWidth < 1024) {
         document.getElementById('sidebar').classList.add('-translate-x-full');
         document.getElementById('sidebar-backdrop').classList.add('hidden');
@@ -1310,7 +1299,7 @@
       document.getElementById('sidebar-user-name').textContent = currentUser.full_name;
       document.getElementById('sidebar-user-role').textContent = currentUser.role;
       document.getElementById('sidebar-account-info').innerHTML = `
-        <span>ID: <strong class="text-white">${escapeHtml(currentUser.member_code || '-')}</strong></span>
+        <span>No. ID: <strong class="text-white font-mono">${escapeHtml(getMemberId(currentUser))}</strong></span>
         <span class="font-bold text-emerald-300">${escapeHtml(currentUser.status)}</span>
       `;
 
@@ -1325,6 +1314,7 @@
       const pendingMyTrx = cacheTransactions.filter(t => t.status === 'PENDING').length;
       const pendingPtsAdmin = cacheDeductionProposals.filter(p => p.status === 'PENDING').length;
       const pendingPtsMember = cacheDeductionApprovals.filter(a => a.user_id === currentUser.id && !a.approved).length;
+      const totalMembers = cacheProfiles.filter(u => u.role === 'ANGGOTA').length;
 
       updateTopNotepadBadge();
 
@@ -1332,6 +1322,7 @@
       if (currentUser.role === 'ANGGOTA') {
         nav = [
           { id: 'dashboard', label: 'Kartu Saldo & Ringkasan', icon: 'fa-wallet' },
+          { id: 'transfer_saldo', label: 'Transfer Antar ID', icon: 'fa-right-left' },
           { id: 'deposit', label: 'Setor Tabungan', icon: 'fa-circle-arrow-down' },
           { id: 'withdraw', label: 'Ajukan Pencairan', icon: 'fa-circle-arrow-up' },
           { id: 'status_tracking', label: 'Status Pengajuan', icon: 'fa-hourglass-half', badge: pendingMyTrx },
@@ -1342,6 +1333,7 @@
       } else if (currentUser.role === 'ADMIN') {
         nav = [
           { id: 'dashboard', label: 'Dashboard Admin', icon: 'fa-gauge-high' },
+          { id: 'member_list', label: 'Daftar Seluruh Anggota', icon: 'fa-address-book', badge: totalMembers },
           { id: 'approve_users', label: 'Approval Anggota', icon: 'fa-user-check', badge: pendingUsers },
           { id: 'approve_deposits', label: 'Approval Setoran', icon: 'fa-hand-holding-dollar', badge: pendingSetor },
           { id: 'approve_withdrawals', label: 'Proses Pencairan', icon: 'fa-money-bill-transfer', badge: pendingCair },
@@ -1385,15 +1377,17 @@
 
       if (currentUser.role === 'ANGGOTA') {
         if (currentTab === 'dashboard') { title.textContent = 'Ringkasan Anggota'; sub.textContent = `Selamat datang kembali, ${currentUser.full_name}.`; c.innerHTML = viewAnggotaDashboard(); }
+        else if (currentTab === 'transfer_saldo') { title.textContent = 'Transfer Saldo Antar ID'; sub.textContent = 'Kirim saldo langsung ke No. ID (Nomor HP) anggota lain. Otomatis masuk ke saldo penerima.'; c.innerHTML = viewAnggotaTransferSaldo(); }
         else if (currentTab === 'deposit') { title.textContent = 'Setor Tabungan Baru'; sub.textContent = 'Setoran akan berstatus PENDING hingga disetujui ADMIN.'; c.innerHTML = viewAnggotaDeposit(); }
         else if (currentTab === 'withdraw') { title.textContent = 'Pengajuan Pencairan Dana'; sub.textContent = 'Ajukan penarikan dana ke rekening tujuan Anda.'; c.innerHTML = viewAnggotaWithdraw(); }
         else if (currentTab === 'status_tracking') { title.textContent = 'Status Pencairan & Penyetoran'; sub.textContent = 'Cek apakah pengajuan Anda masih PENDING atau sudah disetujui ADMIN agar tidak terjadi dobel.'; c.innerHTML = viewAnggotaStatusTracking(); }
         else if (currentTab === 'pts_consent') { title.textContent = 'Patungan Sosial'; sub.textContent = 'Menyetujui PTS akan otomatis memotong saldo Anda sesuai kesepakatan.'; c.innerHTML = viewAnggotaPtsConsent(); }
-        else if (currentTab === 'mutations') { title.textContent = 'Monitoring Mutasi Saya'; sub.textContent = 'Riwayat lengkap setoran dan pencairan milik Anda.'; c.innerHTML = viewAnggotaMutations(); }
+        else if (currentTab === 'mutations') { title.textContent = 'Monitoring Mutasi Saya'; sub.textContent = 'Riwayat lengkap mutasi, transfer, setoran, dan pencairan milik Anda.'; c.innerHTML = viewAnggotaMutations(); }
         else if (currentTab === 'delete_account') { title.textContent = 'Ajukan Hapus Akun'; sub.textContent = 'Penghapusan akun hanya diizinkan jika saldo tepat Rp 0.'; c.innerHTML = viewAnggotaDeleteAccount(); }
       } else if (currentUser.role === 'ADMIN') {
         if (currentTab === 'dashboard') { title.textContent = 'Dashboard Pengelola (ADMIN)'; sub.textContent = 'Kontrol kas, persetujuan anggota, dan verifikasi transaksi.'; c.innerHTML = viewAdminDashboard(); }
-        else if (currentTab === 'approve_users') { title.textContent = 'Approval Pendaftaran Anggota'; sub.textContent = 'Setujui atau tolak calon anggota baru.'; c.innerHTML = viewAdminApproveUsers(); }
+        else if (currentTab === 'member_list') { title.textContent = 'Daftar Seluruh Anggota'; sub.textContent = 'Nomor urut, No. ID (Nomor HP permanen), dan nama seluruh anggota.'; c.innerHTML = viewAdminMemberList(); }
+        else if (currentTab === 'approve_users') { title.textContent = 'Approval Pendaftaran Anggota'; sub.textContent = 'Setujui atau tolak calon anggota baru. No. ID permanen (tidak bisa diubah).'; c.innerHTML = viewAdminApproveUsers(); }
         else if (currentTab === 'approve_deposits') { title.textContent = 'Approval Setoran Dana'; sub.textContent = 'Verifikasi setoran anggota.'; c.innerHTML = viewAdminApproveTransactions('SETORAN'); }
         else if (currentTab === 'approve_withdrawals') { title.textContent = 'Approval & Proses Pencairan'; sub.textContent = 'Verifikasi saldo anggota sebelum menyetujui pencairan.'; c.innerHTML = viewAdminApproveTransactions('PENCAIRAN'); }
         else if (currentTab === 'pts_manage') { title.textContent = 'Patungan Sosial (PTS)'; sub.textContent = 'Saldo otomatis terpotong saat masing-masing anggota menyetujui PTS.'; c.innerHTML = viewAdminPtsManage(); }
@@ -1405,6 +1399,182 @@
         else if (currentTab === 'audit_members') { title.textContent = 'Data Anggota & Saldo (Read-Only)'; sub.textContent = 'Pantau seluruh saldo dan status akun anggota.'; c.innerHTML = viewAuditMembers(); }
         else if (currentTab === 'all_mutations') { title.textContent = 'Seluruh Mutasi Transaksi (Read-Only)'; sub.textContent = 'Pemeriksaan silang transaksi seluruh anggota.'; c.innerHTML = viewAllMutationsTable(); }
       }
+    }
+
+    function viewAdminMemberList() {
+      const anggota = cacheProfiles
+        .filter(u => u.role === 'ANGGOTA')
+        .sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || ''), 'id'));
+
+      const q = memberSearchQuery.trim().toLowerCase();
+      const filtered = q
+        ? anggota.filter(u =>
+            String(u.full_name || '').toLowerCase().includes(q) ||
+            String(getMemberId(u)).toLowerCase().includes(q)
+          )
+        : anggota;
+
+      return `
+        <div class="glass-panel rounded-3xl border border-white overflow-hidden">
+          <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-extrabold text-dkblue-900">Daftar Seluruh Anggota (${filtered.length})</h3>
+              <p class="text-xs text-slate-500 mt-0.5">No. ID menggunakan nomor HP pendaftaran &amp; bersifat permanen (terkunci dari edit admin).</p>
+            </div>
+            <div class="relative w-full sm:w-72">
+              <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+              <input type="text" value="${escapeHtml(memberSearchQuery)}" oninput="memberSearchQuery=this.value; renderContent();" placeholder="Cari nama atau No. ID..." class="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-300 text-xs bg-white outline-none focus:ring-2 focus:ring-dkblue-600" />
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+                <tr>
+                  <th class="px-5 py-3.5 w-16 text-center">No</th>
+                  <th class="px-5 py-3.5 w-48">ID (No. HP)</th>
+                  <th class="px-5 py-3.5">Nama Anggota</th>
+                  <th class="px-5 py-3.5 text-center">Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${filtered.length === 0 ? `<tr><td colspan="4" class="text-center py-8 text-slate-400">Tidak ada data anggota yang cocok.</td></tr>` : filtered.map((u, idx) => `
+                  <tr class="hover:bg-slate-50">
+                    <td class="px-5 py-3.5 text-center font-bold text-slate-500">${idx + 1}</td>
+                    <td class="px-5 py-3.5 font-mono font-extrabold text-dkblue-800">${escapeHtml(getMemberId(u))}</td>
+                    <td class="px-5 py-3.5 font-bold text-slate-900">${escapeHtml(u.full_name)}</td>
+                    <td class="px-5 py-3.5 text-center">${statusBadge(u.status)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function viewAnggotaTransferSaldo() {
+      const myId = getMemberId(currentUser);
+      const recipients = cacheProfiles
+        .filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE' && u.id !== currentUser.id)
+        .sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || ''), 'id'));
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 glass-panel rounded-3xl border border-white p-6 sm:p-8 space-y-5">
+            <div class="p-4 rounded-2xl bg-dkblue-50 border border-dkblue-100 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p class="text-[11px] font-bold text-dkblue-700 uppercase">No. ID Rekening Anda</p>
+                <p class="text-base font-mono font-black text-dkblue-900">${escapeHtml(myId)}</p>
+              </div>
+              <div class="text-right">
+                <p class="text-[11px] font-bold text-dkblue-700 uppercase">Saldo Tersedia</p>
+                <p class="text-xl font-black text-dkblue-900">${formatRupiah(currentUser.balance)}</p>
+              </div>
+            </div>
+
+            <form onsubmit="handleTransferSaldo(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Alamat ID Tujuan (Nomor HP Rekening)</label>
+                <input type="tel" id="trf-target-id" required oninput="previewTransferTarget()" placeholder="Contoh: 081234567890" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm font-mono font-bold outline-none bg-white" />
+                <p id="trf-target-preview" class="text-xs text-slate-500 mt-1.5">Masukkan No. ID tujuan untuk melihat nama penerima.</p>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Nominal Transfer (Rp)</label>
+                <input type="text" inputmode="numeric" id="trf-amount" required oninput="formatRupiahInput(this)" placeholder="Contoh: 100.000" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-lg font-extrabold outline-none bg-white" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Catatan (Opsional)</label>
+                <input type="text" id="trf-notes" placeholder="Contoh: Patungan / Ganti uang kas" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm outline-none bg-white" />
+              </div>
+
+              <button type="submit" id="btn-trf-submit" class="w-full py-3 btn-3d-orange text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2">
+                <i class="fa-solid fa-paper-plane"></i> Kirim Saldo Sekarang (Otomatis Masuk)
+              </button>
+            </form>
+          </div>
+
+          <div class="glass-panel rounded-3xl border border-white p-6 space-y-3">
+            <h3 class="font-extrabold text-dkblue-900 text-sm flex items-center gap-2">
+              <i class="fa-solid fa-users text-dkorange-500"></i> Direktori ID Anggota Aktif
+            </h3>
+            <p class="text-xs text-slate-500">Klik salah satu anggota untuk mengisi No. ID tujuan.</p>
+            <div class="space-y-2 max-h-80 overflow-y-auto custom-scrollbar pr-1">
+              ${recipients.length === 0 ? `<p class="text-xs text-slate-400 py-4 text-center">Belum ada anggota aktif lain.</p>` : recipients.map(r => {
+                const rid = getMemberId(r);
+                return `
+                  <button type="button" onclick="selectTransferTarget('${escapeHtml(rid)}')" class="w-full text-left p-3 rounded-2xl bg-white border border-slate-200 hover:border-dkblue-400 transition">
+                    <p class="text-xs font-extrabold text-slate-800 truncate">${escapeHtml(r.full_name)}</p>
+                    <p class="text-[11px] font-mono text-dkblue-700 mt-0.5">${escapeHtml(rid)}</p>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectTransferTarget(id) {
+      const inp = document.getElementById('trf-target-id');
+      if (inp) { inp.value = id; previewTransferTarget(); }
+    }
+
+    function previewTransferTarget() {
+      const raw = normalizePhoneId(document.getElementById('trf-target-id')?.value || '');
+      const el = document.getElementById('trf-target-preview');
+      if (!el) return;
+      if (!raw) {
+        el.className = 'text-xs text-slate-500 mt-1.5';
+        el.textContent = 'Masukkan No. ID tujuan untuk melihat nama penerima.';
+        return;
+      }
+      if (raw === normalizePhoneId(getMemberId(currentUser))) {
+        el.className = 'text-xs font-bold text-rose-600 mt-1.5';
+        el.textContent = 'Tidak bisa transfer ke No. ID sendiri.';
+        return;
+      }
+      const match = cacheProfiles.find(u => normalizePhoneId(getMemberId(u)) === raw);
+      if (match) {
+        el.className = 'text-xs font-bold text-emerald-700 mt-1.5';
+        el.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i>Penerima: ${escapeHtml(match.full_name)} (${escapeHtml(raw)})`;
+      } else {
+        el.className = 'text-xs text-amber-700 mt-1.5';
+        el.textContent = 'Nama penerima belum muncul di cache lokal; akan divalidasi saat kirim.';
+      }
+    }
+
+    async function handleTransferSaldo(e) {
+      e.preventDefault();
+      const targetId = normalizePhoneId(document.getElementById('trf-target-id').value);
+      const amount = parseRupiahInput(document.getElementById('trf-amount').value);
+      const notes = document.getElementById('trf-notes').value.trim();
+
+      if (!targetId) return showToast('No. ID tujuan wajib diisi.', 'warning');
+      if (targetId === normalizePhoneId(getMemberId(currentUser))) return showToast('Tidak bisa transfer ke ID sendiri.', 'error');
+      if (amount < 1000) return showToast('Minimal transfer Rp 1.000.', 'warning');
+      if (amount > Number(currentUser.balance)) return showToast('Saldo tidak mencukupi.', 'error');
+
+      const btn = document.getElementById('btn-trf-submit');
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Memproses...`;
+
+      const { data, error } = await sb.rpc('transfer_saldo_antar_id', {
+        p_target_id: targetId,
+        p_amount: amount,
+        p_notes: notes || null
+      });
+
+      btn.disabled = false;
+      btn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> Kirim Saldo Sekarang (Otomatis Masuk)`;
+
+      if (error) return showToast('Transfer gagal: ' + error.message, 'error');
+      if (data && data.ok === false) return showToast(data.message || 'Transfer gagal.', 'error');
+
+      showToast(data?.message || `Transfer ${formatRupiah(amount)} ke ${targetId} berhasil!`, 'success');
+      await refreshAllData(false);
+      setTab('mutations');
     }
 
     function viewAnnouncements() {
@@ -1421,13 +1591,10 @@
       return `
         ${isAdmin ? `
           <div class="glass-panel rounded-3xl border border-white p-6 space-y-4">
-            <h3 class="font-extrabold text-dkblue-900 flex items-center gap-2">
-              <i class="fa-solid fa-paper-plane text-dkorange-500"></i> Tulis Pesan / Berita Baru
-            </h3>
+            <h3 class="font-extrabold text-dkblue-900 flex items-center gap-2"><i class="fa-solid fa-paper-plane text-dkorange-500"></i> Tulis Pesan / Berita Baru</h3>
             <form onsubmit="handleSendAnnouncement(event)" class="space-y-4">
               <input type="text" id="ann-title" required placeholder="Judul pesan (mis: Info Patungan Sosial Bulan Ini)" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-dkblue-600" />
               <textarea id="ann-content" rows="3" required placeholder="Tulis isi pesan lengkap di sini..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-dkblue-600"></textarea>
-
               <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
                 <div class="flex items-center justify-between">
                   <span class="text-xs font-bold text-slate-700 uppercase tracking-wider">Penerima (Hilangkan centang untuk mengecualikan)</span>
@@ -1442,32 +1609,22 @@
                   `).join('')}
                 </div>
               </div>
-
-              <button type="submit" class="w-full sm:w-auto px-6 py-2.5 btn-3d-orange text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2">
-                <i class="fa-solid fa-paper-plane"></i> Kirim ke Kotak Masuk
-              </button>
+              <button type="submit" class="w-full sm:w-auto px-6 py-2.5 btn-3d-orange text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2"><i class="fa-solid fa-paper-plane"></i> Kirim ke Kotak Masuk</button>
             </form>
           </div>
         ` : ''}
 
         ${isAdmin ? `
           <div class="flex gap-2">
-            <button onclick="annSubTab='active'; renderContent();" class="px-4 py-2 rounded-xl text-xs font-bold transition ${annSubTab === 'active' ? 'btn-3d-blue text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}">
-              <i class="fa-solid fa-inbox mr-1"></i> Kotak Masuk / Terkirim (${visibleAnnouncements.length})
-            </button>
-            <button onclick="annSubTab='deleted'; renderContent();" class="px-4 py-2 rounded-xl text-xs font-bold transition ${annSubTab === 'deleted' ? 'btn-3d-orange text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}">
-              <i class="fa-solid fa-clock-rotate-left mr-1"></i> Riwayat Hapus (${deletedHistory.length})
-            </button>
+            <button onclick="annSubTab='active'; renderContent();" class="px-4 py-2 rounded-xl text-xs font-bold transition ${annSubTab === 'active' ? 'btn-3d-blue text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}"><i class="fa-solid fa-inbox mr-1"></i> Kotak Masuk / Terkirim (${visibleAnnouncements.length})</button>
+            <button onclick="annSubTab='deleted'; renderContent();" class="px-4 py-2 rounded-xl text-xs font-bold transition ${annSubTab === 'deleted' ? 'btn-3d-orange text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}"><i class="fa-solid fa-clock-rotate-left mr-1"></i> Riwayat Hapus (${deletedHistory.length})</button>
           </div>
         ` : ''}
 
         ${(!isAdmin || annSubTab === 'active') ? `
           <div class="glass-panel rounded-3xl border border-white overflow-hidden">
             ${visibleAnnouncements.length === 0 ? `
-              <div class="p-8 text-center text-sm text-slate-400">
-                <i class="fa-regular fa-envelope-open text-2xl mb-2 block text-slate-300"></i>
-                ${isAdmin ? 'Belum ada pesan di kotak masuk.' : 'Tidak ada pesan baru. Semua pesan sudah dibaca.'}
-              </div>
+              <div class="p-8 text-center text-sm text-slate-400"><i class="fa-regular fa-envelope-open text-2xl mb-2 block text-slate-300"></i>${isAdmin ? 'Belum ada pesan di kotak masuk.' : 'Tidak ada pesan baru. Semua pesan sudah dibaca.'}</div>
             ` : `
               <div class="divide-y divide-slate-100">
                 ${visibleAnnouncements.map(a => {
@@ -1480,9 +1637,7 @@
                     <div class="p-5 space-y-3 hover:bg-slate-50/70 transition">
                       <div class="flex flex-wrap items-start justify-between gap-2">
                         <div class="flex items-start gap-3 min-w-0">
-                          <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${isAdmin ? (allRead ? 'bg-emerald-50 text-emerald-600' : 'bg-dkorange-50 text-dkorange-500') : 'bg-dkblue-50 text-dkblue-700'}">
-                            <i class="fa-solid ${allRead ? 'fa-envelope-open' : 'fa-envelope'}"></i>
-                          </div>
+                          <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${isAdmin ? (allRead ? 'bg-emerald-50 text-emerald-600' : 'bg-dkorange-50 text-dkorange-500') : 'bg-dkblue-50 text-dkblue-700'}"><i class="fa-solid ${allRead ? 'fa-envelope-open' : 'fa-envelope'}"></i></div>
                           <div class="min-w-0">
                             <h4 class="font-extrabold text-dkblue-900 text-sm">${escapeHtml(a.title)}</h4>
                             <p class="text-[11px] text-slate-400 mt-0.5">${formatDate(a.created_at)}</p>
@@ -1490,9 +1645,7 @@
                         </div>
                         <div class="flex items-center gap-2">
                           ${isAdmin ? `
-                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold border ${allRead ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'}">
-                              ${allRead ? '<i class="fa-solid fa-check-double mr-1"></i>Semua Sudah Baca' : `${readCount}/${targets.length} Baca (${unreadIds.length} Belum)`}
-                            </span>
+                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold border ${allRead ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'}">${allRead ? '<i class="fa-solid fa-check-double mr-1"></i>Semua Sudah Baca' : `${readCount}/${targets.length} Baca (${unreadIds.length} Belum)`}</span>
                             <button onclick="deleteAnnouncement('${a.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-bold transition" title="Hapus Pesan"><i class="fa-solid fa-trash"></i></button>
                           ` : ''}
                         </div>
@@ -1500,17 +1653,15 @@
                       <p class="text-sm text-slate-700 whitespace-pre-line leading-relaxed pl-12">${escapeHtml(a.content)}</p>
                       ${isAdmin && targets.length > 0 ? `
                         <div class="pl-12 pt-1 flex flex-wrap gap-1.5 items-center">
-                          ${unreadIds.length > 0 ? `
-                            <span class="text-[10px] font-bold text-rose-600 uppercase tracking-wider mr-1">Belum Baca:</span>
-                            ${unreadIds.map(uid => `<span class="px-2 py-0.5 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-semibold">${escapeHtml(getUserName(uid))}</span>`).join('')}
-                          ` : `<span class="text-[11px] font-bold text-emerald-600"><i class="fa-solid fa-circle-check mr-1"></i>Seluruh anggota penerima telah membaca pesan ini.</span>`}
+                          ${unreadIds.length > 0
+                            ? `<span class="text-[10px] font-bold text-rose-600 uppercase tracking-wider mr-1">Belum Baca:</span>${unreadIds.map(uid => `<span class="px-2 py-0.5 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-semibold">${escapeHtml(getUserName(uid))}</span>`).join('')}`
+                            : `<span class="text-[11px] font-bold text-emerald-600"><i class="fa-solid fa-circle-check mr-1"></i>Seluruh anggota penerima telah membaca pesan ini.</span>`
+                          }
                         </div>
                       ` : ''}
                       ${!isAdmin ? `
                         <div class="pl-12 pt-1 flex justify-end">
-                          <button onclick="markAnnAsRead('${a.id}')" class="px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition flex items-center gap-1.5">
-                            <i class="fa-solid fa-check-double"></i> Tandai Sudah Dibaca
-                          </button>
+                          <button onclick="markAnnAsRead('${a.id}')" class="px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition flex items-center gap-1.5"><i class="fa-solid fa-check-double"></i> Tandai Sudah Dibaca</button>
                         </div>
                       ` : ''}
                     </div>
@@ -1521,16 +1672,10 @@
           </div>
         ` : `
           <div class="space-y-3">
-            ${deletedHistory.length === 0 ? `
-              <div class="glass-panel rounded-3xl border border-white p-8 text-center text-sm text-slate-400">
-                Belum ada riwayat berita yang dihapus.
-              </div>
-            ` : deletedHistory.map((h, idx) => `
+            ${deletedHistory.length === 0 ? `<div class="glass-panel rounded-3xl border border-white p-8 text-center text-sm text-slate-400">Belum ada riwayat berita yang dihapus.</div>` : deletedHistory.map((h, idx) => `
               <div class="glass-panel rounded-3xl border border-slate-200 p-5 space-y-2 opacity-90">
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
-                  <h4 class="font-extrabold text-slate-700 flex items-center gap-2">
-                    <i class="fa-solid fa-trash-can text-rose-500 text-xs"></i> ${escapeHtml(h.title)}
-                  </h4>
+                  <h4 class="font-extrabold text-slate-700 flex items-center gap-2"><i class="fa-solid fa-trash-can text-rose-500 text-xs"></i> ${escapeHtml(h.title)}</h4>
                   <div class="flex items-center gap-2">
                     <span class="text-[11px] text-rose-500 font-semibold">Dihapus: ${formatDate(h.deleted_at)} oleh ${escapeHtml(h.deleted_by || 'ADMIN')}</span>
                     <button onclick="clearDeletedAnnItem(${idx})" class="text-slate-400 hover:text-rose-600 text-xs" title="Hapus dari riwayat"><i class="fa-solid fa-xmark"></i></button>
@@ -1555,20 +1700,10 @@
       const title = document.getElementById('ann-title').value.trim();
       const content = document.getElementById('ann-content').value.trim();
       const checkedIds = [...document.querySelectorAll('.ann-target-cb:checked')].map(cb => cb.value);
-
-      if (checkedIds.length === 0) {
-        return showToast('Pilih minimal 1 anggota penerima berita.', 'warning');
-      }
-
+      if (checkedIds.length === 0) return showToast('Pilih minimal 1 anggota penerima berita.', 'warning');
       const allActiveCount = document.querySelectorAll('.ann-target-cb').length;
       const target_user_ids = checkedIds.length === allActiveCount ? null : checkedIds;
-
-      const { error } = await sb.from('announcements').insert({
-        title,
-        content,
-        target_user_ids,
-        created_by: currentUser.id
-      });
+      const { error } = await sb.from('announcements').insert({ title, content, target_user_ids, created_by: currentUser.id });
       if (error) return showToast('Gagal mengirim berita: ' + error.message, 'error');
       e.target.reset();
       showToast(`Berita terkirim ke ${checkedIds.length} anggota!`, 'success');
@@ -1588,6 +1723,7 @@
 
     function viewProfileSettings() {
       const currentTheme = localStorage.getItem('danakita_theme') || 'default';
+      const memberId = getMemberId(currentUser);
       const themes = [
         { id: 'default', name: 'Biru Klasik', desc: 'Nuansa biru & oranye profesional', preview: 'linear-gradient(135deg, #00529C, #F37021)' },
         { id: 'dark', name: 'Dark Mode', desc: 'Nyaman di mata saat malam hari', preview: 'linear-gradient(135deg, #0f172a, #0284c7)' },
@@ -1601,9 +1737,7 @@
 
             <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center gap-4">
               <div id="prof-avatar-preview" class="w-16 h-16 rounded-2xl bg-dkorange-500 text-white font-black text-xl flex items-center justify-center shrink-0 overflow-hidden shadow">
-                ${currentUser.avatar_url
-                  ? `<img src="${escapeHtml(currentUser.avatar_url)}" alt="Foto Profil" class="w-full h-full object-cover" />`
-                  : escapeHtml(getInitials(currentUser.full_name))}
+                ${currentUser.avatar_url ? `<img src="${escapeHtml(currentUser.avatar_url)}" alt="Foto Profil" class="w-full h-full object-cover" />` : escapeHtml(getInitials(currentUser.full_name))}
               </div>
               <div class="min-w-0 flex-1 space-y-1">
                 <p class="text-base font-black text-dkblue-900 truncate">${escapeHtml(currentUser.full_name)}</p>
@@ -1611,7 +1745,7 @@
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-dkblue-100 text-dkblue-800">${escapeHtml(currentUser.role)}</span>
                   ${statusBadge(currentUser.status)}
                 </div>
-                <p class="text-xs font-bold text-slate-600">No. ID: <span class="font-mono text-dkorange-600">${escapeHtml(currentUser.member_code || '-')}</span></p>
+                <p class="text-xs font-bold text-slate-600">No. ID Rekening: <span class="font-mono text-dkorange-600">${escapeHtml(memberId)}</span></p>
               </div>
             </div>
 
@@ -1626,8 +1760,8 @@
 
             <form onsubmit="handleUpdateProfile(event)" class="space-y-4">
               <div>
-                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nomor ID Anggota</label>
-                <input type="text" value="${escapeHtml(currentUser.member_code || '-')}" disabled class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-600 font-mono font-bold text-sm" />
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nomor ID Rekening (Permanen - Terkunci)</label>
+                <input type="text" value="${escapeHtml(memberId)}" disabled class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-600 font-mono font-bold text-sm" />
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Email Akun</label>
@@ -1638,8 +1772,8 @@
                 <input type="text" id="prof-name" required value="${escapeHtml(currentUser.full_name || '')}" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-dkblue-600" />
               </div>
               <div>
-                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">No. WhatsApp / HP</label>
-                <input type="tel" id="prof-phone" value="${escapeHtml(currentUser.phone || '')}" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-dkblue-600" />
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">No. WhatsApp / HP (Terkunci / Permanen)</label>
+                <input type="tel" id="prof-phone" disabled value="${escapeHtml(memberId)}" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-600 font-mono text-sm" />
               </div>
               <button type="submit" class="w-full py-2.5 btn-3d-orange text-white font-bold rounded-xl text-sm"><i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Perubahan Profil</button>
             </form>
@@ -1689,12 +1823,10 @@
           canvas.width = w; canvas.height = h;
           canvas.getContext('2d').drawImage(img, 0, 0, w, h);
           const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
-
           const { error } = await sb.from('profiles').update({ avatar_url: dataUrl }).eq('id', currentUser.id);
           if (error) return showToast('Gagal menyimpan foto: ' + error.message, 'error');
           currentUser.avatar_url = dataUrl;
-          renderSidebar();
-          renderContent();
+          renderSidebar(); renderContent();
           showToast('Foto profil berhasil diperbarui!', 'success');
         };
         img.src = ev.target.result;
@@ -1706,21 +1838,18 @@
       const { error } = await sb.from('profiles').update({ avatar_url: null }).eq('id', currentUser.id);
       if (error) return showToast('Gagal menghapus foto: ' + error.message, 'error');
       currentUser.avatar_url = null;
-      renderSidebar();
-      renderContent();
+      renderSidebar(); renderContent();
       showToast('Foto profil dihapus.', 'info');
     }
 
     async function handleUpdateProfile(e) {
       e.preventDefault();
       const full_name = document.getElementById('prof-name').value.trim();
-      const phone = document.getElementById('prof-phone').value.trim();
-      const { error } = await sb.from('profiles').update({ full_name, phone }).eq('id', currentUser.id);
+      const { error } = await sb.from('profiles').update({ full_name }).eq('id', currentUser.id);
       if (error) return showToast('Gagal memperbarui profil: ' + error.message, 'error');
       currentUser.full_name = full_name;
-      currentUser.phone = phone;
       renderSidebar();
-      showToast('Profil berhasil diperbarui!', 'success');
+      showToast('Nama profil berhasil diperbarui! (No. ID / HP tetap terkunci).', 'success');
     }
 
     async function handleChangePassword(e) {
@@ -1738,7 +1867,49 @@
       const totalIn = cacheTransactions.filter(t => t.type === 'SETORAN' && t.status === 'APPROVED').reduce((s, t) => s + Number(t.amount), 0);
       const totalOut = cacheTransactions.filter(t => t.type === 'PENCAIRAN' && t.status === 'APPROVED').reduce((s, t) => s + Number(t.amount), 0);
       const pendingCount = cacheTransactions.filter(t => t.status === 'PENDING').length;
-      return `<div class="grid grid-cols-1 lg:grid-cols-3 gap-6"><div class="lg:col-span-2 card-3d-blue rounded-3xl p-6 sm:p-7 text-white relative overflow-hidden flex flex-col justify-between min-h-[210px]"><div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-white/10"></div><div class="absolute right-8 -bottom-16 w-40 h-40 rounded-full bg-dkorange-500/25 blur-xl"></div><div class="relative z-10 flex items-center justify-between"><div><p class="text-xs font-bold text-blue-100/90 uppercase tracking-widest">Saldo Tabungan Aktif</p><p class="text-3xl sm:text-4xl font-black tracking-tight mt-2">${formatRupiah(currentUser.balance)}</p></div><div class="w-12 h-12 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center text-2xl text-dkorange-400"><i class="fa-solid fa-sim-card"></i></div></div><div class="relative z-10 flex flex-wrap items-end justify-between gap-4 mt-8 pt-4 border-t border-white/15"><div><p class="text-[10px] text-blue-200 uppercase tracking-widest">No. ID &bull; Email Akun</p><p class="text-sm font-bold mt-0.5">${escapeHtml(currentUser.member_code || '-')} &bull; ${escapeHtml(currentUser.email)}</p></div><div class="text-right">${statusBadge(currentUser.status)}</div></div></div><div class="flex flex-col gap-4"><div class="glass-panel rounded-3xl p-5 border border-white flex-1 flex flex-col justify-center"><div class="flex items-center justify-between mb-1"><span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Setoran</span><span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-arrow-down"></i></span></div><p class="text-2xl font-black text-emerald-600">${formatRupiah(totalIn)}</p></div><div class="glass-panel rounded-3xl p-5 border border-white flex-1 flex flex-col justify-center"><div class="flex items-center justify-between mb-1"><span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Pencairan</span><span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-arrow-up"></i></span></div><p class="text-2xl font-black text-rose-600">${formatRupiah(totalOut)}</p></div></div></div><div class="grid grid-cols-1 sm:grid-cols-4 gap-4"><button onclick="setTab('deposit')" class="btn-3d-orange text-white rounded-2xl p-4 font-bold text-sm flex items-center justify-center gap-2.5"><i class="fa-solid fa-circle-arrow-down text-lg"></i> Setor Tabungan</button><button onclick="setTab('withdraw')" class="btn-3d-blue text-white rounded-2xl p-4 font-bold text-sm flex items-center justify-center gap-2.5"><i class="fa-solid fa-circle-arrow-up text-lg"></i> Ajukan Pencairan</button><button onclick="setTab('status_tracking')" class="bg-white border border-slate-200 hover:border-amber-400 text-dkblue-900 rounded-2xl p-4 font-bold text-sm shadow-sm flex items-center justify-center gap-2.5 transition"><i class="fa-solid fa-hourglass-half text-lg text-amber-500"></i> Status (${pendingCount} Pending)</button><button onclick="setTab('pts_consent')" class="bg-white border border-slate-200 hover:border-dkorange-400 text-dkblue-900 rounded-2xl p-4 font-bold text-sm shadow-sm flex items-center justify-center gap-2.5 transition"><i class="fa-solid fa-hand-holding-heart text-lg text-dkorange-500"></i> Patungan Sosial</button></div><div class="glass-panel rounded-3xl border border-white p-6"><div class="flex items-center justify-between mb-4"><h3 class="font-extrabold text-dkblue-900">5 Mutasi Terakhir</h3><button onclick="setTab('mutations')" class="text-xs font-bold text-dkorange-600 hover:underline">Lihat Semua &rarr;</button></div>${cacheTransactions.length === 0 ? `<p class="text-center text-sm text-slate-400 py-6">Belum ada transaksi.</p>` : `<div class="divide-y divide-slate-100">${cacheTransactions.slice(0, 5).map(t => `<div class="py-3 flex items-center justify-between gap-3"><div class="flex items-center gap-3 min-w-0"><div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${t.type === 'SETORAN' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}"><i class="fa-solid ${t.type === 'SETORAN' ? 'fa-arrow-down' : 'fa-arrow-up'} text-xs"></i></div><div class="min-w-0"><p class="text-sm font-bold text-slate-800 truncate">${escapeHtml(t.type)} — ${escapeHtml(t.notes || '-')}</p><p class="text-[11px] text-slate-400">${formatDate(t.created_at)}</p></div></div><div class="text-right shrink-0"><p class="text-sm font-extrabold ${t.type === 'SETORAN' ? 'text-emerald-600' : 'text-rose-600'}">${t.type === 'SETORAN' ? '+' : '-'}${formatRupiah(t.amount)}</p><div class="mt-0.5">${statusBadge(t.status)}</div></div></div>`).join('')}</div>`}</div>`;
+      const myId = getMemberId(currentUser);
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 card-3d-blue rounded-3xl p-6 sm:p-7 text-white relative overflow-hidden flex flex-col justify-between min-h-[210px]">
+            <div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-white/10"></div>
+            <div class="absolute right-8 -bottom-16 w-40 h-40 rounded-full bg-dkorange-500/25 blur-xl"></div>
+            <div class="relative z-10 flex items-center justify-between">
+              <div>
+                <p class="text-xs font-bold text-blue-100/90 uppercase tracking-widest">Saldo Tabungan Aktif</p>
+                <p class="text-3xl sm:text-4xl font-black tracking-tight mt-2">${formatRupiah(currentUser.balance)}</p>
+              </div>
+              <div class="w-12 h-12 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center text-2xl text-dkorange-400"><i class="fa-solid fa-sim-card"></i></div>
+            </div>
+            <div class="relative z-10 flex flex-wrap items-end justify-between gap-4 mt-8 pt-4 border-t border-white/15">
+              <div>
+                <p class="text-[10px] text-blue-200 uppercase tracking-widest">No. ID Rekening &bull; Email Akun</p>
+                <p class="text-sm font-bold mt-0.5 font-mono">${escapeHtml(myId)} <span class="font-sans font-normal text-blue-100">&bull; ${escapeHtml(currentUser.email)}</span></p>
+              </div>
+              <div class="text-right">${statusBadge(currentUser.status)}</div>
+            </div>
+          </div>
+          <div class="flex flex-col gap-4">
+            <div class="glass-panel rounded-3xl p-5 border border-white flex-1 flex flex-col justify-center">
+              <div class="flex items-center justify-between mb-1"><span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Setoran</span><span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-arrow-down"></i></span></div>
+              <p class="text-2xl font-black text-emerald-600">${formatRupiah(totalIn)}</p>
+            </div>
+            <div class="glass-panel rounded-3xl p-5 border border-white flex-1 flex flex-col justify-center">
+              <div class="flex items-center justify-between mb-1"><span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Pencairan</span><span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-arrow-up"></i></span></div>
+              <p class="text-2xl font-black text-rose-600">${formatRupiah(totalOut)}</p>
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+          <button onclick="setTab('transfer_saldo')" class="btn-3d-orange text-white rounded-2xl p-4 font-bold text-sm flex items-center justify-center gap-2.5"><i class="fa-solid fa-right-left text-lg"></i> Transfer Antar ID</button>
+          <button onclick="setTab('deposit')" class="btn-3d-blue text-white rounded-2xl p-4 font-bold text-sm flex items-center justify-center gap-2.5"><i class="fa-solid fa-circle-arrow-down text-lg"></i> Setor Tabungan</button>
+          <button onclick="setTab('withdraw')" class="bg-white border border-slate-200 hover:border-dkblue-400 text-dkblue-900 rounded-2xl p-4 font-bold text-sm shadow-sm flex items-center justify-center gap-2.5 transition"><i class="fa-solid fa-circle-arrow-up text-lg text-rose-500"></i> Ajukan Pencairan</button>
+          <button onclick="setTab('status_tracking')" class="bg-white border border-slate-200 hover:border-amber-400 text-dkblue-900 rounded-2xl p-4 font-bold text-sm shadow-sm flex items-center justify-center gap-2.5 transition"><i class="fa-solid fa-hourglass-half text-lg text-amber-500"></i> Status (${pendingCount} Pending)</button>
+        </div>
+        <div class="glass-panel rounded-3xl border border-white p-6">
+          <div class="flex items-center justify-between mb-4"><h3 class="font-extrabold text-dkblue-900">5 Mutasi Terakhir</h3><button onclick="setTab('mutations')" class="text-xs font-bold text-dkorange-600 hover:underline">Lihat Semua &rarr;</button></div>
+          ${cacheTransactions.length === 0 ? `<p class="text-center text-sm text-slate-400 py-6">Belum ada transaksi.</p>` : `<div class="divide-y divide-slate-100">${cacheTransactions.slice(0, 5).map(t => `<div class="py-3 flex items-center justify-between gap-3"><div class="flex items-center gap-3 min-w-0"><div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${t.type === 'SETORAN' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}"><i class="fa-solid ${t.type === 'SETORAN' ? 'fa-arrow-down' : 'fa-arrow-up'} text-xs"></i></div><div class="min-w-0"><p class="text-sm font-bold text-slate-800 truncate">${escapeHtml(t.type)} — ${escapeHtml(cleanTransactionText(t.notes || '-'))}</p><p class="text-[11px] text-slate-400">${formatDate(t.created_at)}</p></div></div><div class="text-right shrink-0"><p class="text-sm font-extrabold ${t.type === 'SETORAN' ? 'text-emerald-600' : 'text-rose-600'}">${t.type === 'SETORAN' ? '+' : '-'}${formatRupiah(t.amount)}</p><div class="mt-0.5">${statusBadge(t.status)}</div></div></div>`).join('')}</div>`}
+        </div>
+      `;
     }
 
     function viewAnggotaDeposit() {
@@ -1787,59 +1958,29 @@
 
       return `
         <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
-          <div class="glass-panel rounded-2xl p-4 border border-amber-200 bg-amber-50/70">
-            <p class="text-[11px] font-bold text-amber-700 uppercase">Total Pending</p>
-            <p class="text-2xl font-black text-amber-600 mt-1">${pendingAll}</p>
-          </div>
-          <div class="glass-panel rounded-2xl p-4 border border-white">
-            <p class="text-[11px] font-bold text-slate-500 uppercase">Setoran Pending</p>
-            <p class="text-2xl font-black text-dkorange-500 mt-1">${pendingSetor}</p>
-          </div>
-          <div class="glass-panel rounded-2xl p-4 border border-white">
-            <p class="text-[11px] font-bold text-slate-500 uppercase">Pencairan Pending</p>
-            <p class="text-2xl font-black text-dkblue-700 mt-1">${pendingCair}</p>
-          </div>
-          <div class="glass-panel rounded-2xl p-4 border border-emerald-200 bg-emerald-50/70">
-            <p class="text-[11px] font-bold text-emerald-700 uppercase">Sudah Approved</p>
-            <p class="text-2xl font-black text-emerald-600 mt-1">${approvedAll}</p>
-          </div>
+          <div class="glass-panel rounded-2xl p-4 border border-amber-200 bg-amber-50/70"><p class="text-[11px] font-bold text-amber-700 uppercase">Total Pending</p><p class="text-2xl font-black text-amber-600 mt-1">${pendingAll}</p></div>
+          <div class="glass-panel rounded-2xl p-4 border border-white"><p class="text-[11px] font-bold text-slate-500 uppercase">Setoran Pending</p><p class="text-2xl font-black text-dkorange-500 mt-1">${pendingSetor}</p></div>
+          <div class="glass-panel rounded-2xl p-4 border border-white"><p class="text-[11px] font-bold text-slate-500 uppercase">Pencairan Pending</p><p class="text-2xl font-black text-dkblue-700 mt-1">${pendingCair}</p></div>
+          <div class="glass-panel rounded-2xl p-4 border border-emerald-200 bg-emerald-50/70"><p class="text-[11px] font-bold text-emerald-700 uppercase">Sudah Approved</p><p class="text-2xl font-black text-emerald-600 mt-1">${approvedAll}</p></div>
         </div>
-
         <div class="glass-panel rounded-3xl border border-white overflow-hidden">
           <div class="p-4 border-b border-slate-100 flex flex-wrap gap-2 items-center justify-between">
             <div class="flex flex-wrap gap-1.5">
-              ${['all', 'SETORAN', 'PENCAIRAN'].map(tp => `
-                <button onclick="statusTrackType='${tp}'; renderContent();" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${statusTrackType === tp ? 'bg-dkblue-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
-                  ${tp === 'all' ? 'SEMUA PENGAJUAN' : tp}
-                </button>
-              `).join('')}
+              ${['all', 'SETORAN', 'PENCAIRAN'].map(tp => `<button onclick="statusTrackType='${tp}'; renderContent();" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${statusTrackType === tp ? 'bg-dkblue-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${tp === 'all' ? 'SEMUA PENGAJUAN' : tp}</button>`).join('')}
             </div>
             <p class="text-xs text-slate-500 font-medium">Pastikan tidak ada status <strong>PENDING</strong> yang sama sebelum mengajukan ulang.</p>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left text-sm">
-              <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
-                <tr>
-                  <th class="px-5 py-3.5">Tanggal</th>
-                  <th class="px-5 py-3.5">Jenis</th>
-                  <th class="px-5 py-3.5 text-right">Nominal</th>
-                  <th class="px-5 py-3.5">Catatan</th>
-                  <th class="px-5 py-3.5 text-center">Status Admin</th>
-                </tr>
-              </thead>
+              <thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3.5">Tanggal</th><th class="px-5 py-3.5">Jenis</th><th class="px-5 py-3.5 text-right">Nominal</th><th class="px-5 py-3.5">Catatan</th><th class="px-5 py-3.5 text-center">Status Admin</th></tr></thead>
               <tbody class="divide-y divide-slate-100">
                 ${list.length === 0 ? `<tr><td colspan="5" class="text-center py-8 text-slate-400">Belum ada pengajuan transaksi.</td></tr>` : list.map(t => `
                   <tr class="hover:bg-slate-50/80">
                     <td class="px-5 py-3.5 text-xs text-slate-500 whitespace-nowrap">${formatDate(t.created_at)}</td>
                     <td class="px-5 py-3.5 font-bold ${t.type === 'SETORAN' ? 'text-emerald-700' : 'text-dkblue-700'}">${escapeHtml(t.type)}</td>
                     <td class="px-5 py-3.5 text-right font-extrabold whitespace-nowrap">${formatRupiah(t.amount)}</td>
-                    <td class="px-5 py-3.5 text-xs text-slate-600">${escapeHtml(t.notes || '-')}</td>
-                    <td class="px-5 py-3.5 text-center">
-                      ${statusBadge(t.status)}
-                      <div class="text-[10px] text-slate-400 mt-1">
-                        ${t.status === 'PENDING' ? 'Menunggu persetujuan Admin' : t.status === 'APPROVED' ? 'Sudah disetujui Admin' : 'Ditolak oleh Admin'}
-                      </div>
-                    </td>
+                    <td class="px-5 py-3.5 text-xs text-slate-600">${escapeHtml(cleanTransactionText(t.notes || '-'))}</td>
+                    <td class="px-5 py-3.5 text-center">${statusBadge(t.status)}<div class="text-[10px] text-slate-400 mt-1">${t.status === 'PENDING' ? 'Menunggu persetujuan Admin' : t.status === 'APPROVED' ? 'Sudah disetujui Admin' : 'Ditolak oleh Admin'}</div></td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -1851,7 +1992,7 @@
 
     function viewAnggotaMutations() {
       const list = getFilteredMutations(true);
-      return `<div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="p-4 border-b border-slate-100 space-y-3"><div class="flex flex-wrap gap-2 justify-between items-center"><div class="flex flex-wrap gap-1.5">${['all', 'PENDING', 'APPROVED', 'REJECTED'].map(s => `<button onclick="filterStatus='${s}'; renderContent();" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${filterStatus === s ? 'bg-dkblue-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${s === 'all' ? 'SEMUA' : s}</button>`).join('')}</div><div class="flex flex-wrap gap-1.5"><button onclick="printMutationsA4(true)" class="px-3.5 py-1.5 rounded-xl bg-dkblue-800 hover:bg-dkblue-900 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5"><i class="fa-solid fa-print"></i> Cetak A4</button><button onclick="exportMutationsXLS(true)" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5"><i class="fa-solid fa-file-excel"></i> Unduh XLS</button></div></div><div class="flex flex-wrap items-center gap-2 text-xs"><span class="font-bold text-slate-500 uppercase tracking-wider"><i class="fa-regular fa-calendar mr-1"></i>Periode:</span><input type="date" value="${filterStartDate}" onchange="filterStartDate=this.value; renderContent();" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 outline-none focus:ring-2 focus:ring-dkblue-600" /><span class="text-slate-400 font-bold">s/d</span><input type="date" value="${filterEndDate}" onchange="filterEndDate=this.value; renderContent();" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 outline-none focus:ring-2 focus:ring-dkblue-600" />${(filterStartDate || filterEndDate) ? `<button onclick="resetDateFilter()" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold transition"><i class="fa-solid fa-rotate-left mr-1"></i>Reset</button>` : ''}</div></div><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3.5">Tanggal</th><th class="px-5 py-3.5">Tipe</th><th class="px-5 py-3.5">Catatan</th><th class="px-5 py-3.5 text-right">Nominal</th><th class="px-5 py-3.5 text-center">Status</th></tr></thead><tbody class="divide-y divide-slate-100">${list.length === 0 ? `<tr><td colspan="5" class="text-center py-8 text-slate-400">Belum ada mutasi pada periode ini.</td></tr>` : list.map(t => `<tr class="hover:bg-slate-50/80"><td class="px-5 py-3.5 text-xs text-slate-500 whitespace-nowrap">${formatDate(t.created_at)}</td><td class="px-5 py-3.5 font-bold ${t.type === 'SETORAN' ? 'text-emerald-700' : 'text-rose-700'}">${escapeHtml(t.type)}</td><td class="px-5 py-3.5 text-slate-700">${escapeHtml(t.notes || '-')}</td><td class="px-5 py-3.5 text-right font-extrabold whitespace-nowrap ${t.type === 'SETORAN' ? 'text-emerald-600' : 'text-rose-600'}">${t.type === 'SETORAN' ? '+' : '-'}${formatRupiah(t.amount)}</td><td class="px-5 py-3.5 text-center">${statusBadge(t.status)}</td></tr>`).join('')}</tbody></table></div></div>`;
+      return `<div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="p-4 border-b border-slate-100 space-y-3"><div class="flex flex-wrap gap-2 justify-between items-center"><div class="flex flex-wrap gap-1.5">${['all', 'PENDING', 'APPROVED', 'REJECTED'].map(s => `<button onclick="filterStatus='${s}'; renderContent();" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${filterStatus === s ? 'bg-dkblue-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${s === 'all' ? 'SEMUA' : s}</button>`).join('')}</div><div class="flex flex-wrap gap-1.5"><button onclick="printMutationsA4(true)" class="px-3.5 py-1.5 rounded-xl bg-dkblue-800 hover:bg-dkblue-900 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5"><i class="fa-solid fa-print"></i> Cetak A4</button><button onclick="exportMutationsXLS(true)" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5"><i class="fa-solid fa-file-excel"></i> Unduh XLS</button></div></div><div class="flex flex-wrap items-center gap-2 text-xs"><span class="font-bold text-slate-500 uppercase tracking-wider"><i class="fa-regular fa-calendar mr-1"></i>Periode:</span><input type="date" value="${filterStartDate}" onchange="filterStartDate=this.value; renderContent();" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 outline-none focus:ring-2 focus:ring-dkblue-600" /><span class="text-slate-400 font-bold">s/d</span><input type="date" value="${filterEndDate}" onchange="filterEndDate=this.value; renderContent();" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 outline-none focus:ring-2 focus:ring-dkblue-600" />${(filterStartDate || filterEndDate) ? `<button onclick="resetDateFilter()" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold transition"><i class="fa-solid fa-rotate-left mr-1"></i>Reset</button>` : ''}</div></div><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3.5">Tanggal</th><th class="px-5 py-3.5">Tipe</th><th class="px-5 py-3.5">Catatan</th><th class="px-5 py-3.5 text-right">Nominal</th><th class="px-5 py-3.5 text-center">Status</th></tr></thead><tbody class="divide-y divide-slate-100">${list.length === 0 ? `<tr><td colspan="5" class="text-center py-8 text-slate-400">Belum ada mutasi pada periode ini.</td></tr>` : list.map(t => `<tr class="hover:bg-slate-50/80"><td class="px-5 py-3.5 text-xs text-slate-500 whitespace-nowrap">${formatDate(t.created_at)}</td><td class="px-5 py-3.5 font-bold ${t.type === 'SETORAN' ? 'text-emerald-700' : 'text-rose-700'}">${escapeHtml(t.type)}</td><td class="px-5 py-3.5 text-slate-700">${escapeHtml(cleanTransactionText(t.notes || '-'))}</td><td class="px-5 py-3.5 text-right font-extrabold whitespace-nowrap ${t.type === 'SETORAN' ? 'text-emerald-600' : 'text-rose-600'}">${t.type === 'SETORAN' ? '+' : '-'}${formatRupiah(t.amount)}</td><td class="px-5 py-3.5 text-center">${statusBadge(t.status)}</td></tr>`).join('')}</tbody></table></div></div>`;
     }
 
     function viewAnggotaDeleteAccount() {
@@ -1877,12 +2018,40 @@
       const pendingReg = anggota.filter(u => u.status === 'PENDING').length;
       const pendingTrx = cacheTransactions.filter(t => t.status === 'PENDING').length;
       const pendingDel = anggota.filter(u => u.status === 'DELETION_REQUESTED').length;
-      return `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"><div class="card-3d-blue rounded-3xl p-5 text-white"><p class="text-xs font-bold text-blue-100 uppercase tracking-wider">Total Kas Kelolaan</p><p class="text-2xl font-black mt-2">${formatRupiah(totalKas)}</p></div><div onclick="setTab('approve_users')" class="glass-panel rounded-3xl p-5 border border-white cursor-pointer hover:border-dkorange-400 transition"><p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Daftar Pending</p><p class="text-3xl font-black text-dkorange-500 mt-1">${pendingReg}</p></div><div onclick="setTab('approve_deposits')" class="glass-panel rounded-3xl p-5 border border-white cursor-pointer hover:border-dkblue-400 transition"><p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Transaksi Pending</p><p class="text-3xl font-black text-dkblue-700 mt-1">${pendingTrx}</p></div><div onclick="setTab('approve_deletions')" class="glass-panel rounded-3xl p-5 border border-white cursor-pointer hover:border-rose-400 transition"><p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Ajuan Hapus Akun</p><p class="text-3xl font-black text-rose-600 mt-1">${pendingDel}</p></div></div><div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between"><h3 class="font-extrabold text-dkblue-900">Daftar Anggota &amp; Saldo</h3><span class="text-xs font-bold text-slate-500">${anggota.length} Akun</span></div><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3">Anggota</th><th class="px-5 py-3 text-right">Saldo</th><th class="px-5 py-3 text-center">Status</th></tr></thead><tbody class="divide-y divide-slate-100">${anggota.map(u => `<tr class="hover:bg-slate-50"><td class="px-5 py-3 font-bold text-slate-800">${escapeHtml(u.full_name)} <span class="text-[10px] font-mono text-dkorange-600">${escapeHtml(u.member_code || '')}</span><div class="text-[11px] font-normal text-slate-400">${escapeHtml(u.email)} ${u.phone ? '&bull; ' + escapeHtml(u.phone) : ''}</div></td><td class="px-5 py-3 text-right font-extrabold text-dkblue-800">${formatRupiah(u.balance)}</td><td class="px-5 py-3 text-center">${statusBadge(u.status)}</td></tr>`).join('')}</tbody></table></div></div>`;
+      return `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="card-3d-blue rounded-3xl p-5 text-white"><p class="text-xs font-bold text-blue-100 uppercase tracking-wider">Total Kas Kelolaan</p><p class="text-2xl font-black mt-2">${formatRupiah(totalKas)}</p></div>
+          <div onclick="setTab('approve_users')" class="glass-panel rounded-3xl p-5 border border-white cursor-pointer hover:border-dkorange-400 transition"><p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Daftar Pending</p><p class="text-3xl font-black text-dkorange-500 mt-1">${pendingReg}</p></div>
+          <div onclick="setTab('approve_deposits')" class="glass-panel rounded-3xl p-5 border border-white cursor-pointer hover:border-dkblue-400 transition"><p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Transaksi Pending</p><p class="text-3xl font-black text-dkblue-700 mt-1">${pendingTrx}</p></div>
+          <div onclick="setTab('approve_deletions')" class="glass-panel rounded-3xl p-5 border border-white cursor-pointer hover:border-rose-400 transition"><p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Ajuan Hapus Akun</p><p class="text-3xl font-black text-rose-600 mt-1">${pendingDel}</p></div>
+        </div>
+        <div class="glass-panel rounded-3xl border border-white overflow-hidden">
+          <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between"><h3 class="font-extrabold text-dkblue-900">Daftar Anggota &amp; Saldo</h3><span class="text-xs font-bold text-slate-500">${anggota.length} Akun</span></div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3">Anggota</th><th class="px-5 py-3 text-right">Saldo</th><th class="px-5 py-3 text-center">Status</th></tr></thead>
+              <tbody class="divide-y divide-slate-100">${anggota.map(u => `<tr class="hover:bg-slate-50"><td class="px-5 py-3 font-bold text-slate-800">${escapeHtml(u.full_name)} <span class="text-[11px] font-mono text-dkorange-600">(${escapeHtml(getMemberId(u))})</span><div class="text-[11px] font-normal text-slate-400">${escapeHtml(u.email)}</div></td><td class="px-5 py-3 text-right font-extrabold text-dkblue-800">${formatRupiah(u.balance)}</td><td class="px-5 py-3 text-center">${statusBadge(u.status)}</td></tr>`).join('')}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
     }
 
     function viewAdminApproveUsers() {
       const list = cacheProfiles.filter(u => u.role === 'ANGGOTA');
-      return `<div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3.5">Nama</th><th class="px-5 py-3.5">Email / HP</th><th class="px-5 py-3.5 text-center">Status</th><th class="px-5 py-3.5 text-right">Aksi</th></tr></thead><tbody class="divide-y divide-slate-100">${list.map(u => `<tr class="hover:bg-slate-50"><td class="px-5 py-4 font-bold text-slate-900">${escapeHtml(u.full_name)}<div class="text-[10px] font-mono text-dkorange-600">${escapeHtml(u.member_code || '-')}</div></td><td class="px-5 py-4 text-xs text-slate-600">${escapeHtml(u.email)}<br/>${escapeHtml(u.phone || '-')}</td><td class="px-5 py-4 text-center">${statusBadge(u.status)}</td><td class="px-5 py-4 text-right whitespace-nowrap">${u.status === 'PENDING' ? `<button onclick="adminUpdateUserStatus('${u.id}', 'ACTIVE', this)" class="px-3 py-1.5 btn-3d-orange text-white rounded-lg text-xs font-bold mr-1">Setujui</button><button onclick="adminUpdateUserStatus('${u.id}', 'REJECTED', this)" class="px-3 py-1.5 bg-rose-50 text-rose-700 rounded-lg text-xs font-bold">Tolak</button>` : `<button disabled class="px-3 py-1.5 rounded-lg text-xs font-bold btn-approved-dim"><i class="fa-solid fa-check mr-1"></i>${u.status === 'ACTIVE' ? 'Disetujui' : escapeHtml(u.status)}</button>`}</td></tr>`).join('')}</tbody></table></div></div>`;
+      return `
+        <div class="glass-panel rounded-3xl border border-white overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-100 bg-slate-50/70 text-xs text-slate-600">
+            <i class="fa-solid fa-lock text-dkblue-700 mr-1.5"></i> <strong>No. ID Rekening</strong> menggunakan nomor HP pendaftaran dan terkunci dari perubahan admin.
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3.5">Nama</th><th class="px-5 py-3.5">No. ID (HP) &amp; Email</th><th class="px-5 py-3.5 text-center">Status</th><th class="px-5 py-3.5 text-right">Aksi</th></tr></thead>
+              <tbody class="divide-y divide-slate-100">${list.map(u => `<tr class="hover:bg-slate-50"><td class="px-5 py-4 font-bold text-slate-900">${escapeHtml(u.full_name)}</td><td class="px-5 py-4 text-xs text-slate-600"><span class="font-mono font-bold text-dkblue-800">${escapeHtml(getMemberId(u))}</span><br/>${escapeHtml(u.email)}</td><td class="px-5 py-4 text-center">${statusBadge(u.status)}</td><td class="px-5 py-4 text-right whitespace-nowrap">${u.status === 'PENDING' ? `<button onclick="adminUpdateUserStatus('${u.id}', 'ACTIVE', this)" class="px-3 py-1.5 btn-3d-orange text-white rounded-lg text-xs font-bold mr-1">Setujui</button><button onclick="adminUpdateUserStatus('${u.id}', 'REJECTED', this)" class="px-3 py-1.5 bg-rose-50 text-rose-700 rounded-lg text-xs font-bold">Tolak</button>` : `<button disabled class="px-3 py-1.5 rounded-lg text-xs font-bold btn-approved-dim"><i class="fa-solid fa-check mr-1"></i>${u.status === 'ACTIVE' ? 'Disetujui' : escapeHtml(u.status)}</button>`}</td></tr>`).join('')}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
     }
 
     async function adminUpdateUserStatus(userId, newStatus, btnEl = null) {
@@ -1902,14 +2071,13 @@
       }
       const target = cacheProfiles.find(u => u.id === userId);
       if (target) target.status = newStatus;
-      renderSidebar();
-      renderContent();
+      renderSidebar(); renderContent();
       showToast(`Status anggota diubah menjadi ${newStatus}.`, 'success');
     }
 
     function viewAdminApproveTransactions(type) {
       const list = cacheTransactions.filter(t => t.type === type);
-      return `<div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3.5">Anggota</th><th class="px-5 py-3.5">Catatan</th><th class="px-5 py-3.5 text-right">Nominal</th><th class="px-5 py-3.5 text-center">Status</th><th class="px-5 py-3.5 text-right">Aksi</th></tr></thead><tbody class="divide-y divide-slate-100">${list.length === 0 ? `<tr><td colspan="5" class="text-center py-8 text-slate-400">Tidak ada data ${type}.</td></tr>` : list.map(t => `<tr class="hover:bg-slate-50"><td class="px-5 py-3.5 font-bold text-slate-800">${escapeHtml(getUserName(t.user_id))}</td><td class="px-5 py-3.5 text-xs text-slate-600">${escapeHtml(t.notes || '-')}</td><td class="px-5 py-3.5 text-right font-extrabold ${type === 'SETORAN' ? 'text-emerald-600' : 'text-rose-600'}">${formatRupiah(t.amount)}</td><td class="px-5 py-3.5 text-center">${statusBadge(t.status)}</td><td class="px-5 py-3.5 text-right whitespace-nowrap">${t.status === 'PENDING' ? `<button onclick="adminProcessTransaction('${t.id}', 'APPROVED', this)" class="px-3 py-1.5 ${type === 'SETORAN' ? 'btn-3d-orange' : 'btn-3d-blue'} text-white rounded-lg text-xs font-bold mr-1">Setujui</button><button onclick="adminProcessTransaction('${t.id}', 'REJECTED', this)" class="px-3 py-1.5 bg-rose-50 text-rose-700 rounded-lg text-xs font-bold">Tolak</button>` : `<button disabled class="px-3 py-1.5 rounded-lg text-xs font-bold btn-approved-dim"><i class="fa-solid fa-check mr-1"></i>${t.status === 'APPROVED' ? 'Disetujui' : 'Ditolak'}</button>`}</td></tr>`).join('')}</tbody></table></div></div>`;
+      return `<div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3.5">Anggota</th><th class="px-5 py-3.5">Catatan</th><th class="px-5 py-3.5 text-right">Nominal</th><th class="px-5 py-3.5 text-center">Status</th><th class="px-5 py-3.5 text-right">Aksi</th></tr></thead><tbody class="divide-y divide-slate-100">${list.length === 0 ? `<tr><td colspan="5" class="text-center py-8 text-slate-400">Tidak ada data ${type}.</td></tr>` : list.map(t => `<tr class="hover:bg-slate-50"><td class="px-5 py-3.5 font-bold text-slate-800">${escapeHtml(getUserName(t.user_id))}</td><td class="px-5 py-3.5 text-xs text-slate-600">${escapeHtml(cleanTransactionText(t.notes || '-'))}</td><td class="px-5 py-3.5 text-right font-extrabold ${type === 'SETORAN' ? 'text-emerald-600' : 'text-rose-600'}">${formatRupiah(t.amount)}</td><td class="px-5 py-3.5 text-center">${statusBadge(t.status)}</td><td class="px-5 py-3.5 text-right whitespace-nowrap">${t.status === 'PENDING' ? `<button onclick="adminProcessTransaction('${t.id}', 'APPROVED', this)" class="px-3 py-1.5 ${type === 'SETORAN' ? 'btn-3d-orange' : 'btn-3d-blue'} text-white rounded-lg text-xs font-bold mr-1">Setujui</button><button onclick="adminProcessTransaction('${t.id}', 'REJECTED', this)" class="px-3 py-1.5 bg-rose-50 text-rose-700 rounded-lg text-xs font-bold">Tolak</button>` : `<button disabled class="px-3 py-1.5 rounded-lg text-xs font-bold btn-approved-dim"><i class="fa-solid fa-check mr-1"></i>${t.status === 'APPROVED' ? 'Disetujui' : 'Ditolak'}</button>`}</td></tr>`).join('')}</tbody></table></div></div>`;
     }
 
     async function adminProcessTransaction(trxId, decision, btnEl = null) {
@@ -1929,8 +2097,7 @@
       }
       const item = cacheTransactions.find(t => t.id === trxId);
       if (item) item.status = decision;
-      renderSidebar();
-      renderContent();
+      renderSidebar(); renderContent();
       showToast(`Transaksi telah ${decision}.`, 'success');
       refreshAllData(false);
     }
@@ -1952,7 +2119,6 @@
           </form>
           <p class="text-[11px] text-slate-500">Saldo setiap anggota (<strong>${anggotaAktif.length}</strong> anggota aktif) akan <strong>otomatis terpotong</strong> saat anggota menyetujui PTS. Admin tidak perlu eksekusi manual.</p>
         </div>
-
         <div class="space-y-4">
           ${cacheDeductionProposals.length === 0 ? `<div class="glass-panel rounded-3xl border border-white p-8 text-center text-sm text-slate-400">Belum ada usulan Patungan Sosial (PTS).</div>` : cacheDeductionProposals.map(p => {
             const approvals = cacheDeductionApprovals.filter(a => a.proposal_id === p.id);
@@ -1961,21 +2127,11 @@
             return `
               <div class="glass-panel rounded-3xl border border-white p-5 space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                  <div>
-                    <p class="font-extrabold text-dkblue-900">PTS: ${escapeHtml(p.title)}</p>
-                    <p class="text-xs text-slate-500">Nominal: <strong class="text-rose-600">${formatRupiah(p.amount)}</strong> / anggota &bull; Progress: <strong>${approvedCount}/${totalCount} Setuju</strong></p>
-                  </div>
-                  <div class="flex items-center gap-2">
-                    ${statusBadge(p.status)}
-                  </div>
+                  <div><p class="font-extrabold text-dkblue-900">PTS: ${escapeHtml(p.title)}</p><p class="text-xs text-slate-500">Nominal: <strong class="text-rose-600">${formatRupiah(p.amount)}</strong> / anggota &bull; Progress: <strong>${approvedCount}/${totalCount} Setuju</strong></p></div>
+                  <div class="flex items-center gap-2">${statusBadge(p.status)}</div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                  ${approvals.map(a => `
-                    <div class="px-3 py-2 rounded-xl border text-xs flex items-center justify-between ${a.approved ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-amber-50 border-amber-200 text-amber-800'}">
-                      <span class="font-bold truncate">${escapeHtml(getUserName(a.user_id))}</span>
-                      <span class="font-black">${a.approved ? '<i class="fa-solid fa-check mr-1"></i>TERPOTONG' : '<i class="fa-solid fa-clock mr-1"></i>BELUM'}</span>
-                    </div>
-                  `).join('')}
+                  ${approvals.map(a => `<div class="px-3 py-2 rounded-xl border text-xs flex items-center justify-between ${a.approved ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-amber-50 border-amber-200 text-amber-800'}"><span class="font-bold truncate">${escapeHtml(getUserName(a.user_id))}</span><span class="font-black">${a.approved ? '<i class="fa-solid fa-check mr-1"></i>TERPOTONG' : '<i class="fa-solid fa-clock mr-1"></i>BELUM'}</span></div>`).join('')}
                 </div>
               </div>
             `;
@@ -1991,16 +2147,11 @@
       if (amount < 1000) return showToast('Nominal PTS minimal Rp 1.000!', 'warning');
       const anggotaAktif = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE');
       if (anggotaAktif.length === 0) return showToast('Tidak ada anggota aktif.', 'warning');
-
-      const { data: prop, error } = await sb.from('deduction_proposals')
-        .insert({ title, amount, created_by: currentUser.id, status: 'PENDING' })
-        .select().single();
+      const { data: prop, error } = await sb.from('deduction_proposals').insert({ title, amount, created_by: currentUser.id, status: 'PENDING' }).select().single();
       if (error) return showToast('Gagal membuat usulan PTS: ' + error.message, 'error');
-
       const rows = anggotaAktif.map(u => ({ proposal_id: prop.id, user_id: u.id, approved: false }));
       const { error: errApp } = await sb.from('deduction_approvals').insert(rows);
       if (errApp) return showToast('Gagal membuat daftar persetujuan: ' + errApp.message, 'error');
-
       e.target.reset();
       showToast('Usulan Patungan Sosial (PTS) berhasil dikirim ke seluruh anggota!', 'success');
       refreshAllData(false);
@@ -2015,16 +2166,8 @@
             if (!p) return '';
             return `
               <div class="glass-panel rounded-3xl border border-white p-5 flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <p class="font-extrabold text-dkblue-900">PTS: ${escapeHtml(p.title)}</p>
-                  <p class="text-xs text-slate-500 mt-0.5">Potongan Otomatis: <strong class="text-rose-600">${formatRupiah(p.amount)}</strong> &bull; Status Usulan: <strong>${escapeHtml(p.status)}</strong></p>
-                </div>
-                <div>
-                  ${a.approved
-                    ? `<span class="px-3.5 py-2 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-bold"><i class="fa-solid fa-circle-check mr-1"></i>Disetujui &amp; Saldo Terpotong</span>`
-                    : `<button onclick="approveMyPts('${a.id}', this)" class="px-4 py-2 btn-3d-orange text-white rounded-xl text-xs font-bold"><i class="fa-solid fa-handshake mr-1"></i> Setujui &amp; Potong Saldo</button>`
-                  }
-                </div>
+                <div><p class="font-extrabold text-dkblue-900">PTS: ${escapeHtml(p.title)}</p><p class="text-xs text-slate-500 mt-0.5">Potongan Otomatis: <strong class="text-rose-600">${formatRupiah(p.amount)}</strong> &bull; Status Usulan: <strong>${escapeHtml(p.status)}</strong></p></div>
+                <div>${a.approved ? `<span class="px-3.5 py-2 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-bold"><i class="fa-solid fa-circle-check mr-1"></i>Disetujui &amp; Saldo Terpotong</span>` : `<button onclick="approveMyPts('${a.id}', this)" class="px-4 py-2 btn-3d-orange text-white rounded-xl text-xs font-bold"><i class="fa-solid fa-handshake mr-1"></i> Setujui &amp; Potong Saldo</button>`}</div>
               </div>
             `;
           }).join('')}
@@ -2036,33 +2179,11 @@
       const approval = cacheDeductionApprovals.find(a => a.id === approvalId);
       if (!approval || approval.approved) return;
       const prop = cacheDeductionProposals.find(p => p.id === approval.proposal_id);
-
-      if (btnEl) {
-        btnEl.disabled = true;
-        btnEl.classList.add('btn-approved-dim');
-        btnEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i>Proses...`;
-      }
-
-      const restoreBtn = () => {
-        if (btnEl) {
-          btnEl.disabled = false;
-          btnEl.classList.remove('btn-approved-dim');
-          btnEl.innerHTML = `<i class="fa-solid fa-handshake mr-1"></i> Setujui &amp; Potong Saldo`;
-        }
-      };
-
+      if (btnEl) { btnEl.disabled = true; btnEl.classList.add('btn-approved-dim'); btnEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i>Proses...`; }
+      const restoreBtn = () => { if (btnEl) { btnEl.disabled = false; btnEl.classList.remove('btn-approved-dim'); btnEl.innerHTML = `<i class="fa-solid fa-handshake mr-1"></i> Setujui &amp; Potong Saldo`; } };
       const { error } = await sb.rpc('approve_pts_proposal', { p_approval_id: approvalId });
-      if (error) {
-        restoreBtn();
-        return showToast('Gagal menyetujui PTS: ' + error.message, 'error');
-      }
-
-      showToast(
-        prop
-          ? `PTS "${prop.title}" disetujui & saldo otomatis terpotong ${formatRupiah(prop.amount)}.`
-          : 'PTS disetujui & saldo otomatis terpotong.',
-        'success'
-      );
+      if (error) { restoreBtn(); return showToast('Gagal menyetujui PTS: ' + error.message, 'error'); }
+      showToast(prop ? `PTS "${prop.title}" disetujui & saldo otomatis terpotong ${formatRupiah(prop.amount)}.` : 'PTS disetujui & saldo otomatis terpotong.', 'success');
       await refreshAllData(false);
     }
 
@@ -2083,12 +2204,12 @@
 
     function viewAuditMembers() {
       const list = cacheProfiles.filter(u => u.role === 'ANGGOTA');
-      return `<div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3.5">Anggota</th><th class="px-5 py-3.5 text-right">Saldo</th><th class="px-5 py-3.5 text-center">Status</th></tr></thead><tbody class="divide-y divide-slate-100">${list.map(u => `<tr class="hover:bg-slate-50"><td class="px-5 py-3.5 font-bold text-slate-800">${escapeHtml(u.full_name)} <span class="text-[10px] font-mono text-dkorange-600">${escapeHtml(u.member_code || '')}</span><div class="text-[11px] font-normal text-slate-400">${escapeHtml(u.email)} ${u.phone ? '&bull; ' + escapeHtml(u.phone) : ''}</div></td><td class="px-5 py-3.5 text-right font-extrabold text-dkblue-800">${formatRupiah(u.balance)}</td><td class="px-5 py-3.5 text-center">${statusBadge(u.status)}</td></tr>`).join('')}</tbody></table></div></div>`;
+      return `<div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3.5">Anggota</th><th class="px-5 py-3.5 text-right">Saldo</th><th class="px-5 py-3.5 text-center">Status</th></tr></thead><tbody class="divide-y divide-slate-100">${list.map(u => `<tr class="hover:bg-slate-50"><td class="px-5 py-3.5 font-bold text-slate-800">${escapeHtml(u.full_name)} <span class="text-[11px] font-mono text-dkorange-600">(${escapeHtml(getMemberId(u))})</span><div class="text-[11px] font-normal text-slate-400">${escapeHtml(u.email)}</div></td><td class="px-5 py-3.5 text-right font-extrabold text-dkblue-800">${formatRupiah(u.balance)}</td><td class="px-5 py-3.5 text-center">${statusBadge(u.status)}</td></tr>`).join('')}</tbody></table></div></div>`;
     }
 
     function viewAllMutationsTable() {
       const list = getFilteredMutations(false);
-      return `<div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="p-4 border-b border-slate-100 space-y-3"><div class="flex flex-wrap gap-2 justify-between items-center"><div class="flex flex-wrap gap-1.5">${['all', 'SETORAN', 'PENCAIRAN'].map(tp => `<button onclick="filterType='${tp}'; renderContent();" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${filterType === tp ? 'bg-dkorange-500 text-white' : 'bg-slate-100 text-slate-600'}">${tp === 'all' ? 'SEMUA TIPE' : tp}</button>`).join('')}</div><div class="flex flex-wrap gap-1.5 items-center">${['all', 'PENDING', 'APPROVED', 'REJECTED'].map(st => `<button onclick="filterStatus='${st}'; renderContent();" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${filterStatus === st ? 'bg-dkblue-700 text-white' : 'bg-slate-100 text-slate-600'}">${st === 'all' ? 'SEMUA STATUS' : st}</button>`).join('')}</div></div><div class="flex flex-wrap gap-2 justify-between items-center text-xs"><div class="flex flex-wrap items-center gap-2"><span class="font-bold text-slate-500 uppercase tracking-wider"><i class="fa-regular fa-calendar mr-1"></i>Periode:</span><input type="date" value="${filterStartDate}" onchange="filterStartDate=this.value; renderContent();" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 outline-none focus:ring-2 focus:ring-dkblue-600" /><span class="text-slate-400 font-bold">s/d</span><input type="date" value="${filterEndDate}" onchange="filterEndDate=this.value; renderContent();" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 outline-none focus:ring-2 focus:ring-dkblue-600" />${(filterStartDate || filterEndDate) ? `<button onclick="resetDateFilter()" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold transition"><i class="fa-solid fa-rotate-left mr-1"></i>Reset</button>` : ''}</div><div class="flex flex-wrap gap-1.5"><button onclick="printMutationsA4(false)" class="px-3.5 py-1.5 rounded-xl bg-dkblue-800 hover:bg-dkblue-900 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5"><i class="fa-solid fa-print"></i> Cetak A4</button><button onclick="exportMutationsXLS(false)" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5"><i class="fa-solid fa-file-excel"></i> Unduh XLS</button></div></div></div><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3">Tanggal</th><th class="px-5 py-3">Anggota</th><th class="px-5 py-3">Tipe</th><th class="px-5 py-3">Catatan</th><th class="px-5 py-3 text-right">Nominal</th><th class="px-5 py-3 text-center">Status</th></tr></thead><tbody class="divide-y divide-slate-100">${list.length === 0 ? `<tr><td colspan="6" class="text-center py-8 text-slate-400">Tidak ada data mutasi pada periode ini.</td></tr>` : list.map(t => `<tr class="hover:bg-slate-50"><td class="px-5 py-3 text-xs text-slate-500 whitespace-nowrap">${formatDate(t.created_at)}</td><td class="px-5 py-3 font-bold text-slate-800 whitespace-nowrap">${escapeHtml(getUserName(t.user_id))}</td><td class="px-5 py-3 font-bold ${t.type === 'SETORAN' ? 'text-emerald-700' : 'text-rose-700'}">${escapeHtml(t.type)}</td><td class="px-5 py-3 text-xs text-slate-600">${escapeHtml(t.notes || '-')}</td><td class="px-5 py-3 text-right font-extrabold ${t.type === 'SETORAN' ? 'text-emerald-600' : 'text-rose-600'}">${t.type === 'SETORAN' ? '+' : '-'}${formatRupiah(t.amount)}</td><td class="px-5 py-3 text-center">${statusBadge(t.status)}</td></tr>`).join('')}</tbody></table></div></div>`;
+      return `<div class="glass-panel rounded-3xl border border-white overflow-hidden"><div class="p-4 border-b border-slate-100 space-y-3"><div class="flex flex-wrap gap-2 justify-between items-center"><div class="flex flex-wrap gap-1.5">${['all', 'SETORAN', 'PENCAIRAN'].map(tp => `<button onclick="filterType='${tp}'; renderContent();" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${filterType === tp ? 'bg-dkorange-500 text-white' : 'bg-slate-100 text-slate-600'}">${tp === 'all' ? 'SEMUA TIPE' : tp}</button>`).join('')}</div><div class="flex flex-wrap gap-1.5 items-center">${['all', 'PENDING', 'APPROVED', 'REJECTED'].map(st => `<button onclick="filterStatus='${st}'; renderContent();" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${filterStatus === st ? 'bg-dkblue-700 text-white' : 'bg-slate-100 text-slate-600'}">${st === 'all' ? 'SEMUA STATUS' : st}</button>`).join('')}</div></div><div class="flex flex-wrap gap-2 justify-between items-center text-xs"><div class="flex flex-wrap items-center gap-2"><span class="font-bold text-slate-500 uppercase tracking-wider"><i class="fa-regular fa-calendar mr-1"></i>Periode:</span><input type="date" value="${filterStartDate}" onchange="filterStartDate=this.value; renderContent();" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 outline-none focus:ring-2 focus:ring-dkblue-600" /><span class="text-slate-400 font-bold">s/d</span><input type="date" value="${filterEndDate}" onchange="filterEndDate=this.value; renderContent();" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 outline-none focus:ring-2 focus:ring-dkblue-600" />${(filterStartDate || filterEndDate) ? `<button onclick="resetDateFilter()" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold transition"><i class="fa-solid fa-rotate-left mr-1"></i>Reset</button>` : ''}</div><div class="flex flex-wrap gap-1.5"><button onclick="printMutationsA4(false)" class="px-3.5 py-1.5 rounded-xl bg-dkblue-800 hover:bg-dkblue-900 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5"><i class="fa-solid fa-print"></i> Cetak A4</button><button onclick="exportMutationsXLS(false)" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5"><i class="fa-solid fa-file-excel"></i> Unduh XLS</button></div></div></div><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3">Tanggal</th><th class="px-5 py-3">Anggota</th><th class="px-5 py-3">Tipe</th><th class="px-5 py-3">Catatan</th><th class="px-5 py-3 text-right">Nominal</th><th class="px-5 py-3 text-center">Status</th></tr></thead><tbody class="divide-y divide-slate-100">${list.length === 0 ? `<tr><td colspan="6" class="text-center py-8 text-slate-400">Tidak ada data mutasi pada periode ini.</td></tr>` : list.map(t => `<tr class="hover:bg-slate-50"><td class="px-5 py-3 text-xs text-slate-500 whitespace-nowrap">${formatDate(t.created_at)}</td><td class="px-5 py-3 font-bold text-slate-800 whitespace-nowrap">${escapeHtml(getUserName(t.user_id))}</td><td class="px-5 py-3 font-bold ${t.type === 'SETORAN' ? 'text-emerald-700' : 'text-rose-700'}">${escapeHtml(t.type)}</td><td class="px-5 py-3 text-xs text-slate-600">${escapeHtml(cleanTransactionText(t.notes || '-'))}</td><td class="px-5 py-3 text-right font-extrabold ${t.type === 'SETORAN' ? 'text-emerald-600' : 'text-rose-600'}">${t.type === 'SETORAN' ? '+' : '-'}${formatRupiah(t.amount)}</td><td class="px-5 py-3 text-center">${statusBadge(t.status)}</td></tr>`).join('')}</tbody></table></div></div>`;
     }
 
     window.addEventListener('DOMContentLoaded', () => {
