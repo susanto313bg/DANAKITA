@@ -1,32 +1,3 @@
-
-Percakapan dengan Gemini
-nomor tujuan pemindahan saldo ,tolong tampilkan list drop down , tampilkan seluruh anggota,tampilkan nomor dan nama,tolong kirimkan file berupa notepad index.html, untuk menjaga keutuhan script agar tidak terpotong
-
-File index.html Anda sudah siap
-
-Ikon HTML
-index
- HTML 
-Perubahan yang Dilakukan
-Pada menu Transfer Saldo Antar ID (fungsi viewAnggotaTransferSaldo), kolom Nomor Tujuan Pemindahan Saldo telah diubah dari input teks manual menjadi dropdown (<select>) yang menampilkan seluruh anggota aktif lengkap dengan format Nomor ID (No. HP) — Nama Anggota:   
-index(22).html
-
-Contoh tampilan pilihan: 081234567890 — NAMA ANGGOTA.
-
-Fitur pratinjau penerima (previewTransferTarget), tombol Pilih di panel daftar anggota kanan (selectTransferTarget), serta seluruh skrip lainnya tetap utuh dan tidak terpotong.   
-index(22).html
-
-File ini dapat langsung Anda unduh dan buka menggunakan Notepad atau editor kode lainnya.
-
-
-
-
-
-
-
-Gemini adalah AI dan dapat membuat kesalahan.
-
-Menganalisis
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -1668,15 +1639,9 @@ Menganalisis
 
             <form onsubmit="handleTransferSaldo(event)" class="space-y-4">
               <div>
-                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Nomor Tujuan Pemindahan Saldo (Pilih Anggota)</label>
-                <select id="trf-target-id" required onchange="previewTransferTarget()" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm font-mono font-bold outline-none bg-white cursor-pointer">
-                  <option value="">-- Pilih Nomor &amp; Nama Anggota Tujuan --</option>
-                  ${recipients.map(r => {
-                    const rid = getMemberId(r);
-                    return `<option value="${escapeHtml(rid)}">${escapeHtml(rid)} — ${escapeHtml(r.full_name)}</option>`;
-                  }).join('')}
-                </select>
-                <p id="trf-target-preview" class="text-xs text-slate-500 mt-1.5">Pilih No. ID &amp; nama penerima dari daftar dropdown di atas.</p>
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Alamat ID Tujuan (Nomor HP Rekening)</label>
+                <input type="tel" id="trf-target-id" required oninput="previewTransferTarget()" placeholder="Contoh: 081234567890" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-dkblue-600 text-sm font-mono font-bold outline-none bg-white" />
+                <p id="trf-target-preview" class="text-xs text-slate-500 mt-1.5">Masukkan No. ID tujuan untuk melihat nama penerima.</p>
               </div>
 
               <div>
@@ -2760,5 +2725,3 @@ Menganalisis
   </script>
 </body>
 </html>
-index.html
-Menampilkan index.html.
