@@ -489,13 +489,13 @@
 
     function isMemberListSeen() {
       if (!currentUser) return true;
-      const activeIds = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status !== 'DELETED').map(u => u.id).sort().join(',');
+      const activeIds = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE').map(u => u.id).sort().join(',');
       return localStorage.getItem(`danakita_member_list_seen_${currentUser.id}`) === activeIds;
     }
 
     function markMemberListSeen() {
       if (!currentUser) return;
-      const activeIds = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status !== 'DELETED').map(u => u.id).sort().join(',');
+      const activeIds = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE').map(u => u.id).sort().join(',');
       localStorage.setItem(`danakita_member_list_seen_${currentUser.id}`, activeIds);
     }
 
@@ -1360,7 +1360,7 @@
       const pendingMyTrx = cacheTransactions.filter(t => t.status === 'PENDING').length;
       const pendingPtsAdmin = cacheDeductionProposals.filter(p => p.status === 'PENDING').length;
       const pendingPtsMember = cacheDeductionApprovals.filter(a => a.user_id === currentUser.id && !a.approved).length;
-      const activeMembersCount = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status !== 'DELETED').length;
+      const activeMembersCount = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE').length;
       const memberListBadge = isMemberListSeen() ? 0 : activeMembersCount;
       const anggotaPurnaCount = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'DELETED').length;
       const pendingPhoneBadge = getPendingPhoneApproveCountForUser();
@@ -1458,7 +1458,7 @@
 
     function viewAdminMemberList() {
       const anggota = cacheProfiles
-        .filter(u => u.role === 'ANGGOTA' && u.status !== 'DELETED')
+        .filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE')
         .sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || ''), 'id'));
 
       const q = memberSearchQuery.trim().toLowerCase();
@@ -2093,20 +2093,105 @@
     }
 
     function viewAdminApproveUsers() {
-      const list = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status !== 'DELETED');
+      const pendingList = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'PENDING');
+      const rejectedList = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'REJECTED');
       return `
-        <div class="glass-panel rounded-3xl border border-white overflow-hidden">
-          <div class="px-5 py-3.5 border-b border-slate-100 bg-slate-50/70 text-xs text-slate-600">
-            <i class="fa-solid fa-lock text-dkblue-700 mr-1.5"></i> <strong>No. ID Rekening</strong> menggunakan nomor HP pendaftaran dan terkunci dari perubahan admin.
+        <div class="space-y-6">
+          <div class="glass-panel rounded-3xl border border-white overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 bg-amber-50/60 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-extrabold text-dkblue-900">Pendaftar Baru Menunggu Persetujuan (${pendingList.length})</h3>
+                <p class="text-xs text-slate-600 mt-0.5"><i class="fa-solid fa-circle-info text-dkorange-500 mr-1"></i>Anggota baru hanya akan masuk ke <strong>Daftar Seluruh Anggota</strong> setelah Anda klik <strong>Approve</strong>.</p>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+                  <tr>
+                    <th class="px-5 py-3.5">Nama Pendaftar</th>
+                    <th class="px-5 py-3.5">No. ID (HP) &amp; Email</th>
+                    <th class="px-5 py-3.5">Tgl Daftar</th>
+                    <th class="px-5 py-3.5 text-center">Status</th>
+                    <th class="px-5 py-3.5 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${pendingList.length === 0 ? `<tr><td colspan="5" class="text-center py-8 text-slate-400">Tidak ada pendaftar berstatus PENDING saat ini.</td></tr>` : pendingList.map(u => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="px-5 py-4 font-bold text-slate-900">${escapeHtml(u.full_name)}</td>
+                      <td class="px-5 py-4 text-xs text-slate-600"><span class="font-mono font-bold text-dkblue-800">${escapeHtml(getMemberId(u))}</span><br/>${escapeHtml(u.email)}</td>
+                      <td class="px-5 py-4 text-xs text-slate-500 whitespace-nowrap">${formatDate(u.created_at)}</td>
+                      <td class="px-5 py-4 text-center">${statusBadge(u.status)}</td>
+                      <td class="px-5 py-4 text-right whitespace-nowrap">
+                        <button onclick="openReviewMemberModal('${u.id}')" class="px-3 py-1.5 bg-dkblue-50 hover:bg-dkblue-100 text-dkblue-800 rounded-lg text-xs font-bold mr-1"><i class="fa-solid fa-eye mr-1"></i>Tinjau</button>
+                        <button onclick="adminUpdateUserStatus('${u.id}', 'ACTIVE', this)" class="px-3 py-1.5 btn-3d-orange text-white rounded-lg text-xs font-bold mr-1">Approve</button>
+                        <button onclick="adminUpdateUserStatus('${u.id}', 'REJECTED', this)" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-xs font-bold">Reject</button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
           </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-              <thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-5 py-3.5">Nama</th><th class="px-5 py-3.5">No. ID (HP) &amp; Email</th><th class="px-5 py-3.5 text-center">Status</th><th class="px-5 py-3.5 text-right">Aksi</th></tr></thead>
-              <tbody class="divide-y divide-slate-100">${list.map(u => `<tr class="hover:bg-slate-50"><td class="px-5 py-4 font-bold text-slate-900">${escapeHtml(u.full_name)}</td><td class="px-5 py-4 text-xs text-slate-600"><span class="font-mono font-bold text-dkblue-800">${escapeHtml(getMemberId(u))}</span><br/>${escapeHtml(u.email)}</td><td class="px-5 py-4 text-center">${statusBadge(u.status)}</td><td class="px-5 py-4 text-right whitespace-nowrap">${u.status === 'PENDING' ? `<button onclick="adminUpdateUserStatus('${u.id}', 'ACTIVE', this)" class="px-3 py-1.5 btn-3d-orange text-white rounded-lg text-xs font-bold mr-1">Setujui</button><button onclick="adminUpdateUserStatus('${u.id}', 'REJECTED', this)" class="px-3 py-1.5 bg-rose-50 text-rose-700 rounded-lg text-xs font-bold">Tolak</button>` : `<button disabled class="px-3 py-1.5 rounded-lg text-xs font-bold btn-approved-dim"><i class="fa-solid fa-check mr-1"></i>${u.status === 'ACTIVE' ? 'Disetujui' : escapeHtml(u.status)}</button>`}</td></tr>`).join('')}</tbody>
-            </table>
+
+          ${rejectedList.length > 0 ? `
+            <div class="glass-panel rounded-3xl border border-slate-200 overflow-hidden">
+              <div class="px-5 py-3.5 border-b border-slate-100 bg-slate-50">
+                <h4 class="font-extrabold text-slate-700 text-sm">Riwayat Pendaftaran Ditolak (${rejectedList.length})</h4>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-50 text-slate-500 uppercase">
+                    <tr><th class="px-5 py-3">Nama</th><th class="px-5 py-3">No. ID (HP) &amp; Email</th><th class="px-5 py-3 text-center">Status</th><th class="px-5 py-3 text-right">Aksi</th></tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${rejectedList.map(u => `
+                      <tr class="hover:bg-slate-50">
+                        <td class="px-5 py-3 font-bold text-slate-700">${escapeHtml(u.full_name)}</td>
+                        <td class="px-5 py-3 text-slate-500"><span class="font-mono">${escapeHtml(getMemberId(u))}</span> &bull; ${escapeHtml(u.email)}</td>
+                        <td class="px-5 py-3 text-center">${statusBadge(u.status)}</td>
+                        <td class="px-5 py-3 text-right">
+                          <button onclick="adminUpdateUserStatus('${u.id}', 'ACTIVE', this)" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-[11px] font-bold">Approve Ulang</button>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function openReviewMemberModal(userId) {
+      const u = cacheProfiles.find(x => x.id === userId);
+      if (!u) return;
+      const existing = document.getElementById('review-member-modal');
+      if (existing) existing.remove();
+      const modal = document.createElement('div');
+      modal.id = 'review-member-modal';
+      modal.className = 'fixed inset-0 z-[75] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4';
+      modal.innerHTML = `
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden text-slate-900">
+          <div class="px-6 py-4 bg-dkblue-900 text-white flex items-center justify-between">
+            <h3 class="font-extrabold text-sm flex items-center gap-2"><i class="fa-solid fa-id-card text-dkorange-400"></i> Tinjau Data Pendaftaran</h3>
+            <button onclick="document.getElementById('review-member-modal').remove()" class="text-blue-200 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+          </div>
+          <div class="p-6 space-y-3 text-sm">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex justify-between"><span class="text-slate-500 text-xs font-bold uppercase">Nama Lengkap</span><span class="font-extrabold text-slate-900">${escapeHtml(u.full_name)}</span></div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex justify-between"><span class="text-slate-500 text-xs font-bold uppercase">No. ID (WA / HP)</span><span class="font-mono font-extrabold text-dkblue-800">${escapeHtml(getMemberId(u))}</span></div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex justify-between"><span class="text-slate-500 text-xs font-bold uppercase">Email</span><span class="font-semibold text-slate-800">${escapeHtml(u.email)}</span></div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex justify-between"><span class="text-slate-500 text-xs font-bold uppercase">Tanggal Daftar</span><span class="text-xs font-semibold text-slate-700">${formatDate(u.created_at)}</span></div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center"><span class="text-slate-500 text-xs font-bold uppercase">Status Saat Ini</span>${statusBadge(u.status)}</div>
+          </div>
+          <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+            <button onclick="document.getElementById('review-member-modal').remove(); adminUpdateUserStatus('${u.id}', 'REJECTED')" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Reject (Tolak)</button>
+            <button onclick="document.getElementById('review-member-modal').remove(); adminUpdateUserStatus('${u.id}', 'ACTIVE')" class="px-5 py-2 rounded-xl btn-3d-orange text-white text-xs font-bold">Approve (Setujui)</button>
           </div>
         </div>
       `;
+      document.body.appendChild(modal);
     }
 
     async function adminUpdateUserStatus(userId, newStatus, btnEl = null) {
