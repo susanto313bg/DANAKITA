@@ -717,7 +717,8 @@
         PENDING: 'bg-amber-100 text-amber-800 border-amber-200',
         DELETION_REQUESTED: 'bg-orange-100 text-orange-800 border-orange-200',
         REJECTED: 'bg-rose-100 text-rose-800 border-rose-200',
-        DELETED: 'bg-slate-200 text-slate-700 border-slate-300'
+        DELETED: 'bg-slate-200 text-slate-700 border-slate-300',
+        SUSPENDED: 'bg-amber-100 text-amber-900 border-amber-300'
       };
       const icons = {
         ACTIVE: 'fa-circle-check',
@@ -725,7 +726,8 @@
         PENDING: 'fa-clock',
         DELETION_REQUESTED: 'fa-user-minus',
         REJECTED: 'fa-circle-xmark',
-        DELETED: 'fa-ban'
+        DELETED: 'fa-ban',
+        SUSPENDED: 'fa-snowflake'
       };
       return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${map[status] || 'bg-slate-100 text-slate-700 border-slate-200'}"><i class="fa-solid ${icons[status] || 'fa-circle-info'}"></i> ${escapeHtml(status)}</span>`;
     }
@@ -1471,9 +1473,16 @@
       }
       document.getElementById('sidebar-user-name').textContent = currentUser.full_name;
       document.getElementById('sidebar-user-role').textContent = currentUser.role;
+      const suspBal = Number(currentUser.suspended_balance || 0);
+      const isSusp = currentUser.balance_status === 'SUSPENDED' || suspBal > 0;
       document.getElementById('sidebar-account-info').innerHTML = `
-        <span>No. ID: <strong class="text-white font-mono">${escapeHtml(getMemberId(currentUser))}</strong></span>
-        <span class="font-bold text-emerald-300">${escapeHtml(currentUser.status)}</span>
+        <div class="w-full space-y-1">
+          <div class="flex items-center justify-between">
+            <span>No. ID: <strong class="text-white font-mono">${escapeHtml(getMemberId(currentUser))}</strong></span>
+            <span class="font-bold ${isSusp ? 'text-amber-300' : 'text-emerald-300'}">${escapeHtml(isSusp ? 'SUSPENDED' : currentUser.status)}</span>
+          </div>
+          ${isSusp ? `<div class="text-[10px] text-amber-200 bg-amber-500/20 border border-amber-300/30 rounded-lg px-2 py-1 flex items-center justify-between"><span><i class="fa-solid fa-snowflake mr-1"></i>Saldo Beku</span><strong class="font-mono">${formatRupiah(suspBal)}</strong></div>` : ''}
+        </div>
       `;
 
       const mobBadge = document.getElementById('mobile-role-badge');
@@ -2044,6 +2053,15 @@
             </div>
 
             <form onsubmit="handleUpdateProfile(event)" class="space-y-4">
+              ${(Number(currentUser.suspended_balance || 0) > 0 || currentUser.balance_status === 'SUSPENDED') ? `
+                <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 flex items-center justify-between gap-3">
+                  <div>
+                    <p class="text-[11px] font-black uppercase tracking-wider text-amber-800"><i class="fa-solid fa-snowflake mr-1"></i>Saldo Tertahan / Beku (SUSPENDED)</p>
+                    <p class="text-[11px] text-amber-800/80 mt-0.5">Tidak ikut kas admin &amp; otomatis kembali aktif saat menjadi anggota.</p>
+                  </div>
+                  <span class="text-base font-black font-mono text-amber-900">${formatRupiah(currentUser.suspended_balance || 0)}</span>
+                </div>
+              ` : ''}
               <div>
                 <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nomor ID Rekening (Permanen - Terkunci)</label>
                 <input type="text" value="${escapeHtml(memberId)}" disabled class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-600 font-mono font-bold text-sm" />
@@ -2593,11 +2611,13 @@
     function viewAuditDashboard() {
       const anggota = cacheProfiles.filter(u => u.role === 'ANGGOTA');
       const totalKas = anggota.reduce((s, u) => s + Number(u.balance || 0), 0);
+      const totalSuspended = cacheProfiles.reduce((s, u) => s + Number(u.suspended_balance || 0), 0);
+      const totalSistem = totalKas + totalSuspended;
       const totalApprovedIn = cacheTransactions.filter(t => t.type === 'SETORAN' && t.status === 'APPROVED').reduce((s, t) => s + Number(t.amount), 0);
       const totalApprovedOut = cacheTransactions.filter(t => t.type === 'PENCAIRAN' && t.status === 'APPROVED').reduce((s, t) => s + Number(t.amount), 0);
       const expectedKas = totalApprovedIn - totalApprovedOut;
-      const isBalanced = totalKas === expectedKas;
-      return `<div class="p-4 rounded-2xl border flex items-center gap-3 ${isBalanced ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'}"><i class="fa-solid ${isBalanced ? 'fa-shield-check text-emerald-600' : 'fa-triangle-exclamation text-rose-600'} text-2xl"></i><div><p class="font-extrabold text-sm">Status Rekonsiliasi Kas: ${isBalanced ? 'SEIMBANG (VALID)' : 'DITEMUKAN SELISIH!'}</p><p class="text-xs">Total Saldo Anggota: <strong>${formatRupiah(totalKas)}</strong> vs Hitungan Mutasi: <strong>${formatRupiah(expectedKas)}</strong></p></div></div><div class="grid grid-cols-1 sm:grid-cols-3 gap-4"><div class="glass-panel rounded-3xl p-5 border border-white"><p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Log Audit</p><p class="text-3xl font-black text-dkblue-900 mt-1">${cacheAuditLogs.length}</p></div><div class="glass-panel rounded-3xl p-5 border border-white"><p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Setoran Masuk</p><p class="text-2xl font-black text-emerald-600 mt-1">${formatRupiah(totalApprovedIn)}</p></div><div class="glass-panel rounded-3xl p-5 border border-white"><p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Pencairan Keluar</p><p class="text-2xl font-black text-rose-600 mt-1">${formatRupiah(totalApprovedOut)}</p></div></div>${viewAuditLogs(true)}`;
+      const isBalanced = totalKas === expectedKas || totalSistem === expectedKas;
+      return `<div class="p-4 rounded-2xl border flex items-center gap-3 ${isBalanced ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'}"><i class="fa-solid ${isBalanced ? 'fa-shield-check text-emerald-600' : 'fa-triangle-exclamation text-rose-600'} text-2xl"></i><div><p class="font-extrabold text-sm">Status Rekonsiliasi Kas: ${isBalanced ? 'SEIMBANG (VALID)' : 'DITEMUKAN SELISIH!'}</p><p class="text-xs">Saldo Anggota: <strong>${formatRupiah(totalKas)}</strong> &bull; Saldo Beku (SUSPENDED): <strong>${formatRupiah(totalSuspended)}</strong> &bull; Total Sistem: <strong>${formatRupiah(totalSistem)}</strong> vs Mutasi: <strong>${formatRupiah(expectedKas)}</strong></p></div></div><div class="grid grid-cols-1 sm:grid-cols-3 gap-4"><div class="glass-panel rounded-3xl p-5 border border-white"><p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Log Audit</p><p class="text-3xl font-black text-dkblue-900 mt-1">${cacheAuditLogs.length}</p></div><div class="glass-panel rounded-3xl p-5 border border-white"><p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Setoran Masuk</p><p class="text-2xl font-black text-emerald-600 mt-1">${formatRupiah(totalApprovedIn)}</p></div><div class="glass-panel rounded-3xl p-5 border border-white"><p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Pencairan Keluar</p><p class="text-2xl font-black text-rose-600 mt-1">${formatRupiah(totalApprovedOut)}</p></div></div>${viewAuditLogs(true)}`;
     }
 
     function viewAuditLogs(compact = false) {
