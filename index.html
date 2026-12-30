@@ -2,139 +2,148 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>DANAKITA — Simpanan Aman &amp; Transparan</title>
-
-  <!-- PWA & Mobile App Meta -->
-  <link rel="manifest" href="manifest.json" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DANAKITA — Simpanan Aman & Transparan</title>
   <meta name="theme-color" content="#003B73" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="DANAKITA" />
-  <link rel="apple-touch-icon" href="192_.png" />
-  <link rel="icon" type="image/png" sizes="192x192" href="192_.png" />
-  <link rel="icon" type="image/png" sizes="512x512" href="512_.png" />
-
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./192_.png" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
-          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
           colors: {
-            dkblue: { 50: '#eef6fc', 100: '#d8eaf8', 500: '#0066be', 600: '#00529C', 700: '#004380', 800: '#003B73', 900: '#00274d' },
-            dkorange: { 50: '#fff5ed', 100: '#ffe6d4', 400: '#FF8C42', 500: '#F37021', 600: '#d95b12', 700: '#b4440a' }
+            dkblue: {
+              50: '#eef6fc',
+              100: '#d7eaf8',
+              200: '#b3d6f2',
+              300: '#7ebae8',
+              400: '#4296dc',
+              500: '#1f77c5',
+              600: '#0d5ca8',
+              700: '#00529C',
+              800: '#003B73',
+              900: '#00274d'
+            },
+            dkorange: {
+              50: '#fff4ed',
+              100: '#ffe6d5',
+              200: '#feccaa',
+              300: '#fdab74',
+              400: '#fb8a3c',
+              500: '#F37021',
+              600: '#dc5512',
+              700: '#b63f0e'
+            }
           }
         }
       }
-    }
+    };
   </script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg-body: radial-gradient(circle at top left, #eef6fc 0%, #f8fafc 45%, #fff5ed 100%);
-      --text-body: #0f172a;
-      --sidebar-bg: linear-gradient(180deg, #003B73 0%, #002b54 55%, #001f3d 100%);
-      --card-blue-bg: linear-gradient(135deg, #0066be 0%, #00529C 48%, #003B73 100%);
-      --glass-bg: rgba(255, 255, 255, 0.94);
-      --glass-border: rgba(255, 255, 255, 0.9);
-      --accent-1: #FF8C42;
-      --accent-2: #F37021;
-      --accent-shadow: #b4440a;
-    }
-
-    body[data-theme="dark"] {
-      --bg-body: radial-gradient(circle at top left, #0f172a 0%, #020617 60%, #1e293b 100%);
-      --text-body: #e2e8f0;
-      --sidebar-bg: linear-gradient(180deg, #0f172a 0%, #090d16 100%);
-      --card-blue-bg: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-      --glass-bg: rgba(30, 41, 59, 0.90);
-      --glass-border: rgba(51, 65, 85, 0.7);
-      --accent-1: #38bdf8;
-      --accent-2: #0284c7;
-      --accent-shadow: #0369a1;
-    }
-
-    body[data-theme="emerald"] {
-      --bg-body: radial-gradient(circle at top left, #ecfdf5 0%, #f8fafc 45%, #fef3c7 100%);
-      --sidebar-bg: linear-gradient(180deg, #065f46 0%, #064e3b 55%, #022c22 100%);
-      --card-blue-bg: linear-gradient(135deg, #059669 0%, #047857 48%, #065f46 100%);
-      --accent-1: #f59e0b;
-      --accent-2: #d97706;
-      --accent-shadow: #92400e;
-    }
-
-    body[data-theme="purple"] {
-      --bg-body: radial-gradient(circle at top left, #f5f3ff 0%, #f8fafc 45%, #fce7f3 100%);
-      --sidebar-bg: linear-gradient(180deg, #4c1d95 0%, #3b0764 55%, #2e1065 100%);
-      --card-blue-bg: linear-gradient(135deg, #7c3aed 0%, #6d28d9 48%, #4c1d95 100%);
-      --accent-1: #ec4899;
-      --accent-2: #db2777;
-      --accent-shadow: #9d174d;
+      --bg-main: #f1f5f9;
+      --sidebar-bg: linear-gradient(160deg, #00274d 0%, #00529C 55%, #003B73 100%);
+      --card-bg: rgba(255, 255, 255, 0.92);
+      --text-main: #0f172a;
     }
 
     body {
-      font-family: 'Inter', system-ui, sans-serif;
-      background: var(--bg-body);
-      color: var(--text-body);
-      transition: background 0.3s ease, color 0.3s ease;
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     }
-    .card-3d-blue {
-      background: var(--card-blue-bg);
-      box-shadow: 0 18px 34px -10px rgba(0, 0, 0, 0.35), 0 4px 10px -2px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+
+    body[data-theme="dark"] {
+      --bg-main: #0f172a;
+      --sidebar-bg: linear-gradient(160deg, #020617 0%, #0f172a 60%, #1e293b 100%);
+      --card-bg: rgba(30, 41, 59, 0.92);
+      --text-main: #f1f5f9;
     }
-    .btn-3d-orange {
-      background: linear-gradient(180deg, var(--accent-1) 0%, var(--accent-2) 100%);
-      box-shadow: 0 5px 0 var(--accent-shadow), 0 10px 20px -4px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.3);
-      transition: all 0.14s ease;
+
+    body[data-theme="emerald"] {
+      --bg-main: #ecfdf5;
+      --sidebar-bg: linear-gradient(160deg, #064e3b 0%, #047857 55%, #065f46 100%);
     }
-    .btn-3d-orange:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
-    .btn-3d-orange:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 var(--accent-shadow); }
-    .btn-3d-orange:disabled { background: #94a3b8; opacity: 0.65; box-shadow: none; cursor: not-allowed; transform: none; }
-    .btn-3d-blue {
-      background: linear-gradient(180deg, #0066be 0%, #00529C 100%);
-      box-shadow: 0 4px 0 #002e5c, 0 8px 16px -4px rgba(0, 59, 115, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-      transition: all 0.14s ease;
+
+    body[data-theme="purple"] {
+      --bg-main: #f5f3ff;
+      --sidebar-bg: linear-gradient(160deg, #2e1065 0%, #5b21b6 55%, #4c1d95 100%);
     }
-    .btn-3d-blue:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
-    .btn-3d-blue:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 #002e5c; }
-    .btn-3d-blue:disabled { background: #94a3b8; opacity: 0.65; box-shadow: none; cursor: not-allowed; transform: none; }
-    .btn-approved-dim {
-      background: #cbd5e1 !important;
-      color: #475569 !important;
-      box-shadow: none !important;
-      opacity: 0.72 !important;
-      cursor: not-allowed !important;
-      pointer-events: none;
-    }
+
     .glass-panel {
-      background: var(--glass-bg);
+      background: var(--card-bg);
       backdrop-filter: blur(12px);
-      border-color: var(--glass-border) !important;
-      box-shadow: 0 10px 28px -8px rgba(0, 0, 0, 0.10), 0 2px 6px rgba(15, 23, 42, 0.04);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 10px 30px -10px rgba(0, 59, 115, 0.14), 0 4px 10px -4px rgba(15, 23, 42, 0.06);
     }
-    body[data-theme="dark"] .glass-panel h2,
-    body[data-theme="dark"] .glass-panel h3,
-    body[data-theme="dark"] .glass-panel h4,
-    body[data-theme="dark"] #page-title { color: #f8fafc !important; }
-    body[data-theme="dark"] .glass-panel label,
-    body[data-theme="dark"] .glass-panel td { color: #cbd5e1; }
-    body[data-theme="dark"] .glass-panel input,
-    body[data-theme="dark"] .glass-panel textarea { background: #0f172a !important; color: #f8fafc !important; border-color: #334155 !important; }
+
+    .card-3d-blue {
+      background: linear-gradient(135deg, #003B73 0%, #00529C 55%, #1f77c5 100%);
+      box-shadow: 0 14px 28px -8px rgba(0, 59, 115, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-3d-blue {
+      background: linear-gradient(180deg, #1f77c5 0%, #00529C 100%);
+      box-shadow: 0 4px 0 #003B73, 0 8px 16px -4px rgba(0, 59, 115, 0.35);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .btn-3d-blue:hover:not(:disabled) {
+      filter: brightness(1.05);
+    }
+    .btn-3d-blue:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #003B73, 0 4px 8px -2px rgba(0, 59, 115, 0.3);
+    }
+
+    .btn-3d-orange {
+      background: linear-gradient(180deg, #fb8a3c 0%, #F37021 100%);
+      box-shadow: 0 4px 0 #b63f0e, 0 8px 16px -4px rgba(243, 112, 33, 0.4);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .btn-3d-orange:hover:not(:disabled) {
+      filter: brightness(1.05);
+    }
+    .btn-3d-orange:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #b63f0e, 0 4px 8px -2px rgba(243, 112, 33, 0.35);
+    }
+
+    .btn-approved-dim {
+      background: #e2e8f0 !important;
+      color: #64748b !important;
+      box-shadow: none !important;
+      cursor: not-allowed !important;
+    }
+
+    body[data-theme="dark"] .glass-panel {
+      border-color: #334155 !important;
+      color: #e2e8f0;
+    }
+    body[data-theme="dark"] .text-slate-800,
+    body[data-theme="dark"] .text-slate-900,
+    body[data-theme="dark"] .text-dkblue-900 { color: #f1f5f9 !important; }
+    body[data-theme="dark"] .text-slate-600,
+    body[data-theme="dark"] .text-slate-700 { color: #cbd5e1 !important; }
+    body[data-theme="dark"] .bg-white { background-color: #1e293b !important; color: #f1f5f9; }
+    body[data-theme="dark"] .bg-slate-50 { background-color: #0f172a !important; }
+    body[data-theme="dark"] .border-slate-100,
+    body[data-theme="dark"] .border-slate-200,
+    body[data-theme="dark"] .border-slate-300 { border-color: #334155 !important; }
     body[data-theme="dark"] thead { background: #1e293b !important; color: #94a3b8 !important; }
     body[data-theme="dark"] tbody tr:hover { background: rgba(51, 65, 85, 0.4) !important; }
     body[data-theme="dark"] .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #334155 !important; }
 
     .sidebar-gradient { background: var(--sidebar-bg); }
     .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
-    .custom-scrollbar::-webkit-scrollbar-track { background: rgba(0,0,0,0.05); }
+    .custom-scrollbar::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.05); }
     .custom-scrollbar::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; }
-    @keyframes toastIn { from { transform: translateX(110%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    @keyframes toastIn {
+      from { transform: translateX(110%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
     .toast-anim { animation: toastIn 0.25s ease-out forwards; }
   </style>
 </head>
@@ -162,7 +171,7 @@
     </div>
   </div>
 
-  <!-- VIEW 1: AUTH (1 LAYAR CENTER) -->
+  <!-- VIEW 1: AUTH -->
   <div id="auth-view" class="min-h-screen w-full flex flex-col items-center justify-center p-5 sm:p-8 sidebar-gradient relative overflow-hidden">
     <div class="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-dkorange-500/20 blur-3xl pointer-events-none"></div>
     <div class="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-blue-400/15 blur-3xl pointer-events-none"></div>
@@ -380,36 +389,22 @@
     <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 overflow-x-hidden">
       <div class="max-w-6xl mx-auto space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 id="page-title" class="text-2xl font-black text-dkblue-900 tracking-tight">Ringkasan</h2>
+          <div class="min-w-0">
+            <h2 id="page-title" class="text-2xl font-black text-dkblue-900 tracking-tight truncate">Ringkasan</h2>
             <p id="page-subtitle" class="text-sm text-slate-500 mt-0.5">Pantau aktivitas dan simpanan secara transparan.</p>
           </div>
-          <div class="flex flex-wrap items-center gap-2 relative">
-            <div id="realtime-clock-box" class="flex items-center gap-2 px-3.5 py-2 bg-white border border-slate-200 rounded-xl shadow-sm text-xs font-bold text-dkblue-900">
+          <div class="flex items-center gap-2 shrink-0 flex-nowrap overflow-x-auto pb-1 sm:pb-0">
+            <div id="realtime-clock-box" class="flex items-center gap-2 px-3.5 py-2 bg-white border border-slate-200 rounded-xl shadow-sm text-xs font-bold text-dkblue-900 whitespace-nowrap">
               <i class="fa-regular fa-clock text-dkorange-500"></i>
               <span id="realtime-clock">-</span>
             </div>
-            <button onclick="setTab('announcements')" id="btn-notepad-top" title="Notepad Berita / Kotak Masuk" class="relative p-2.5 bg-white border border-slate-200 hover:bg-dkblue-50 text-dkblue-800 rounded-xl shadow-sm transition">
+            <button onclick="setTab('announcements')" id="btn-notepad-top" title="Notepad Berita / Kotak Masuk" class="relative p-2.5 bg-white border border-slate-200 hover:bg-dkblue-50 text-dkblue-800 rounded-xl shadow-sm transition shrink-0">
               <i class="fa-solid fa-envelope-open-text text-sm"></i>
               <span id="notepad-top-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-dkorange-500 text-white text-[10px] font-black flex items-center justify-center shadow">0</span>
             </button>
-            <button onclick="toggleNotifPanel()" id="btn-notif-bell" title="Notifikasi" class="relative p-2.5 bg-white border border-slate-200 hover:bg-dkblue-50 text-dkblue-800 rounded-xl shadow-sm transition">
-              <i class="fa-solid fa-bell text-sm"></i>
-              <span id="notif-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-black flex items-center justify-center shadow">0</span>
-            </button>
-            <button onclick="refreshAllData(true)" class="px-4 py-2 bg-white border border-slate-200 hover:bg-dkblue-50 hover:border-dkblue-200 text-dkblue-800 rounded-xl text-xs font-bold shadow-sm transition flex items-center gap-2">
+            <button onclick="refreshAllData(true)" class="px-4 py-2 bg-white border border-slate-200 hover:bg-dkblue-50 hover:border-dkblue-200 text-dkblue-800 rounded-xl text-xs font-bold shadow-sm transition flex items-center gap-2 whitespace-nowrap shrink-0">
               <i class="fa-solid fa-arrows-rotate"></i> Refresh Data
             </button>
-
-            <div id="notif-panel" class="hidden absolute right-0 top-12 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 overflow-hidden text-slate-800">
-              <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-                <span class="text-xs font-extrabold text-dkblue-900 uppercase tracking-wider">Notifikasi Terbaru</span>
-                <button onclick="clearNotifs()" class="text-[11px] font-bold text-dkorange-600 hover:underline">Bersihkan</button>
-              </div>
-              <div id="notif-list" class="max-h-72 overflow-y-auto divide-y divide-slate-100 custom-scrollbar">
-                <p class="text-center text-xs text-slate-400 py-6">Belum ada notifikasi baru.</p>
-              </div>
-            </div>
           </div>
         </div>
         <div id="main-content" class="space-y-6"></div>
@@ -434,15 +429,12 @@
     let isRecoveryMode = false;
     let pendingOtpEmail = '';
     let pendingRegProfile = null;
-    let notifItems = [];
-    let unreadNotifs = 0;
     let deferredInstallPrompt = null;
     let cacheProfiles = [], cacheTransactions = [], cacheAuditLogs = [];
     let cacheDeductionProposals = [], cacheDeductionApprovals = [];
     let cacheAnnouncements = [];
     let annSubTab = 'active';
 
-    // === MANAJEMEN BERITA SUDAH DIBACA (TERPANTAU ADMIN) & RIWAYAT HAPUS BERITA ===
     function getAnnReaders(ann) {
       if (!ann) return [];
       const dbReaders = Array.isArray(ann.read_by) ? ann.read_by : [];
@@ -473,28 +465,25 @@
         readers.push(currentUser.id);
         localStorage.setItem(`danakita_ann_readers_${id}`, JSON.stringify(readers));
         if (ann) ann.read_by = readers;
-        // Coba simpan juga ke Supabase jika kolom read_by tersedia
         try {
           await sb.from('announcements').update({ read_by: readers }).eq('id', id);
         } catch (_) {}
       }
       renderSidebar();
       renderContent();
-      showToast('Pesan ditandai sudah dibaca dan notifikasi dibersihkan.', 'info');
+      showToast('Pesan ditandai sudah dibaca.', 'info');
     }
 
     function getUnreadAnnCountForTopBadge() {
       if (!currentUser) return 0;
       const anggotaAktif = cacheProfiles.filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE');
       if (currentUser.role === 'ADMIN') {
-        // Untuk Admin: hitung pesan yang MASIH punya anggota target belum membaca
         return cacheAnnouncements.filter(a => {
           const targets = getAnnTargetIds(a, anggotaAktif);
           const readers = getAnnReaders(a);
           return targets.some(uid => !readers.includes(uid));
         }).length;
       }
-      // Untuk Anggota / Audit: hitung pesan yang ditujukan ke dia dan belum dibaca
       return cacheAnnouncements.filter(a => {
         const isTarget = !Array.isArray(a.target_user_ids) || a.target_user_ids.length === 0 || a.target_user_ids.includes(currentUser.id);
         return isTarget && !isAnnReadByUser(a, currentUser.id);
@@ -524,7 +513,6 @@
       renderContent();
     }
 
-    // === FORMAT PEMISAH RIBUAN RUPIAH (TITIK) ===
     function formatNumberDot(val) {
       const digits = String(val ?? '').replace(/\D/g, '');
       if (!digits) return '';
@@ -541,7 +529,6 @@
       return digits ? Number(digits) : 0;
     }
 
-    // === AUTO-LOGOUT JIKA TIDAK ADA AKTIVITAS (10 MENIT) ===
     const IDLE_TIMEOUT_MS = 10 * 60 * 1000;
     let idleTimer = null;
 
@@ -560,7 +547,6 @@
       window.addEventListener(evt, resetIdleTimer, { passive: true });
     });
 
-    // === JAM REALTIME (HARI, TANGGAL, JAM) ===
     function updateRealtimeClock() {
       const el = document.getElementById('realtime-clock');
       if (!el) return;
@@ -572,7 +558,6 @@
     }
     setInterval(updateRealtimeClock, 1000);
 
-    // === NOTIFIKASI POP-UP BROWSER / HP ===
     async function requestBrowserNotifPermission() {
       if (!('Notification' in window)) return;
       if (Notification.permission === 'default') {
@@ -593,7 +578,6 @@
       } catch (_) {}
     }
 
-    // === PROTEKSI ANTI-XSS UNTUK TEKS DINAMIS ===
     function escapeHtml(str) {
       return String(str ?? '').replace(/[&<>"']/g, m => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -687,20 +671,48 @@
     }
 
     function statusBadge(status) {
-      const map = { ACTIVE: 'bg-emerald-100 text-emerald-800 border-emerald-200', APPROVED: 'bg-emerald-100 text-emerald-800 border-emerald-200', PENDING: 'bg-amber-100 text-amber-800 border-amber-200', DELETION_REQUESTED: 'bg-orange-100 text-orange-800 border-orange-200', REJECTED: 'bg-rose-100 text-rose-800 border-rose-200', DELETED: 'bg-slate-200 text-slate-700 border-slate-300' };
-      const icons = { ACTIVE: 'fa-circle-check', APPROVED: 'fa-circle-check', PENDING: 'fa-clock', DELETION_REQUESTED: 'fa-user-minus', REJECTED: 'fa-circle-xmark', DELETED: 'fa-ban' };
+      const map = {
+        ACTIVE: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        APPROVED: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        PENDING: 'bg-amber-100 text-amber-800 border-amber-200',
+        DELETION_REQUESTED: 'bg-orange-100 text-orange-800 border-orange-200',
+        REJECTED: 'bg-rose-100 text-rose-800 border-rose-200',
+        DELETED: 'bg-slate-200 text-slate-700 border-slate-300'
+      };
+      const icons = {
+        ACTIVE: 'fa-circle-check',
+        APPROVED: 'fa-circle-check',
+        PENDING: 'fa-clock',
+        DELETION_REQUESTED: 'fa-user-minus',
+        REJECTED: 'fa-circle-xmark',
+        DELETED: 'fa-ban'
+      };
       return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${map[status] || 'bg-slate-100 text-slate-700 border-slate-200'}"><i class="fa-solid ${icons[status] || 'fa-circle-info'}"></i> ${escapeHtml(status)}</span>`;
     }
 
     function showToast(msg, type = 'success') {
       const c = document.getElementById('toast-container');
-      const cls = { success: 'bg-emerald-600 text-white border-emerald-700', error: 'bg-rose-600 text-white border-rose-700', warning: 'bg-dkorange-500 text-white border-dkorange-600', info: 'bg-dkblue-700 text-white border-dkblue-900' }[type] || 'bg-dkblue-700 text-white';
-      const icon = { success: 'fa-circle-check', error: 'fa-circle-xmark', warning: 'fa-triangle-exclamation', info: 'fa-circle-info' }[type] || 'fa-circle-info';
+      const cls = {
+        success: 'bg-emerald-600 text-white border-emerald-700',
+        error: 'bg-rose-600 text-white border-rose-700',
+        warning: 'bg-dkorange-500 text-white border-dkorange-600',
+        info: 'bg-dkblue-700 text-white border-dkblue-900'
+      }[type] || 'bg-dkblue-700 text-white';
+      const icon = {
+        success: 'fa-circle-check',
+        error: 'fa-circle-xmark',
+        warning: 'fa-triangle-exclamation',
+        info: 'fa-circle-info'
+      }[type] || 'fa-circle-info';
       const el = document.createElement('div');
       el.className = `toast-anim pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl shadow-xl border text-sm font-semibold ${cls}`;
       el.innerHTML = `<i class="fa-solid ${icon} text-base shrink-0"></i><span class="flex-1">${escapeHtml(msg)}</span>`;
       c.appendChild(el);
-      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s ease'; setTimeout(() => el.remove(), 250); }, 3600);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 250);
+      }, 3600);
     }
 
     function openConfirmModal(title, message, onConfirm) {
@@ -708,12 +720,14 @@
       document.getElementById('confirm-message').textContent = message;
       pendingConfirmAction = onConfirm;
       const m = document.getElementById('confirm-modal');
-      m.classList.remove('hidden'); m.classList.add('flex');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
     }
     function closeConfirmModal() {
       pendingConfirmAction = null;
       const m = document.getElementById('confirm-modal');
-      m.classList.add('hidden'); m.classList.remove('flex');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
     }
     document.getElementById('confirm-ok-btn').addEventListener('click', () => {
       if (typeof pendingConfirmAction === 'function') pendingConfirmAction();
@@ -723,8 +737,12 @@
     function switchAuthTab(tab) {
       const showTabs = tab === 'login' || tab === 'register';
       document.getElementById('auth-tabs-bar').classList.toggle('hidden', !showTabs);
-      document.getElementById('tab-login-btn').className = tab === 'login' ? 'py-2.5 text-sm font-bold rounded-xl transition btn-3d-blue text-white' : 'py-2.5 text-sm font-bold rounded-xl transition text-slate-600 hover:text-dkblue-700';
-      document.getElementById('tab-register-btn').className = tab === 'register' ? 'py-2.5 text-sm font-bold rounded-xl transition btn-3d-blue text-white' : 'py-2.5 text-sm font-bold rounded-xl transition text-slate-600 hover:text-dkblue-700';
+      document.getElementById('tab-login-btn').className = tab === 'login'
+        ? 'py-2.5 text-sm font-bold rounded-xl transition btn-3d-blue text-white'
+        : 'py-2.5 text-sm font-bold rounded-xl transition text-slate-600 hover:text-dkblue-700';
+      document.getElementById('tab-register-btn').className = tab === 'register'
+        ? 'py-2.5 text-sm font-bold rounded-xl transition btn-3d-blue text-white'
+        : 'py-2.5 text-sm font-bold rounded-xl transition text-slate-600 hover:text-dkblue-700';
       document.getElementById('login-card').classList.toggle('hidden', tab !== 'login');
       document.getElementById('register-card').classList.toggle('hidden', tab !== 'register');
       document.getElementById('otp-card').classList.toggle('hidden', tab !== 'otp');
@@ -747,7 +765,8 @@
     document.getElementById('login-form').addEventListener('submit', async e => {
       e.preventDefault();
       const btn = document.getElementById('btn-login-submit');
-      btn.disabled = true; btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Memproses...`;
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Memproses...`;
       const rawInput = document.getElementById('login-email').value.trim();
       const password = document.getElementById('login-password').value;
 
@@ -755,14 +774,16 @@
       if (!rawInput.includes('@')) {
         const { data: foundEmail, error: rpcErr } = await sb.rpc('get_email_by_phone', { p_phone: rawInput });
         if (rpcErr || !foundEmail) {
-          btn.disabled = false; btn.innerHTML = `<i class="fa-solid fa-right-to-bracket"></i> Masuk Sekarang`;
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-right-to-bracket"></i> Masuk Sekarang`;
           return showToast('Nomor WA/HP tidak ditemukan atau belum terdaftar.', 'error');
         }
         emailToLogin = foundEmail;
       }
 
       const { data, error } = await sb.auth.signInWithPassword({ email: emailToLogin, password });
-      btn.disabled = false; btn.innerHTML = `<i class="fa-solid fa-right-to-bracket"></i> Masuk Sekarang`;
+      btn.disabled = false;
+      btn.innerHTML = `<i class="fa-solid fa-right-to-bracket"></i> Masuk Sekarang`;
       if (error) {
         clearLoginForm();
         return showToast('Login gagal: ' + error.message, 'error');
@@ -784,9 +805,11 @@
       }
 
       const btn = document.getElementById('btn-reg-submit');
-      btn.disabled = true; btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Memproses...`;
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Memproses...`;
       const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name, phone } } });
-      btn.disabled = false; btn.innerHTML = `<i class="fa-solid fa-user-plus"></i> Ajukan Pendaftaran`;
+      btn.disabled = false;
+      btn.innerHTML = `<i class="fa-solid fa-user-plus"></i> Ajukan Pendaftaran`;
       if (error) return showToast('Gagal daftar: ' + error.message, 'error');
 
       pendingOtpEmail = email;
@@ -811,9 +834,11 @@
       e.preventDefault();
       const token = document.getElementById('otp-code').value.trim();
       const btn = document.getElementById('btn-otp-submit');
-      btn.disabled = true; btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Memverifikasi...`;
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Memverifikasi...`;
       const { data, error } = await sb.auth.verifyOtp({ email: pendingOtpEmail, token, type: 'signup' });
-      btn.disabled = false; btn.innerHTML = `<i class="fa-solid fa-shield-check"></i> Verifikasi &amp; Selesai`;
+      btn.disabled = false;
+      btn.innerHTML = `<i class="fa-solid fa-shield-check"></i> Verifikasi &amp; Selesai`;
       if (error) return showToast('Kode OTP salah atau kedaluwarsa: ' + error.message, 'error');
 
       if (data.user && pendingRegProfile) {
@@ -845,21 +870,24 @@
     document.getElementById('forgot-form').addEventListener('submit', async e => {
       e.preventDefault();
       const btn = document.getElementById('btn-forgot-submit');
-      btn.disabled = true; btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Mengirim...`;
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Mengirim...`;
       const rawInput = document.getElementById('forgot-email').value.trim();
 
       let targetEmail = rawInput;
       if (!rawInput.includes('@')) {
         const { data: foundEmail, error: rpcErr } = await sb.rpc('get_email_by_phone', { p_phone: rawInput });
         if (rpcErr || !foundEmail) {
-          btn.disabled = false; btn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> Kirim Link Reset Password`;
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> Kirim Link Reset Password`;
           return showToast('Nomor WA/HP tidak ditemukan.', 'error');
         }
         targetEmail = foundEmail;
       }
 
       const { error } = await sb.auth.resetPasswordForEmail(targetEmail, { redirectTo: window.location.origin });
-      btn.disabled = false; btn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> Kirim Link Reset Password`;
+      btn.disabled = false;
+      btn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> Kirim Link Reset Password`;
       if (error) return showToast('Gagal mengirim link: ' + error.message, 'error');
       showToast(`Link reset dikirim ke ${maskEmail(targetEmail)}`, 'success');
       e.target.reset();
@@ -872,9 +900,11 @@
       const p2 = document.getElementById('reset-password-confirm').value;
       if (p1 !== p2) return showToast('Konfirmasi kata sandi tidak cocok!', 'error');
       const btn = document.getElementById('btn-reset-submit');
-      btn.disabled = true; btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...`;
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...`;
       const { error } = await sb.auth.updateUser({ password: p1 });
-      btn.disabled = false; btn.innerHTML = `<i class="fa-solid fa-key"></i> Simpan Kata Sandi Baru`;
+      btn.disabled = false;
+      btn.innerHTML = `<i class="fa-solid fa-key"></i> Simpan Kata Sandi Baru`;
       if (error) return showToast('Gagal reset password: ' + error.message, 'error');
       isRecoveryMode = false;
       await sb.auth.signOut();
@@ -888,9 +918,6 @@
       if (realtimeChannel) { sb.removeChannel(realtimeChannel); realtimeChannel = null; }
       await sb.auth.signOut();
       currentUser = null;
-      notifItems = [];
-      unreadNotifs = 0;
-      renderNotifPanel();
       clearLoginForm();
       document.getElementById('app-view').classList.add('hidden');
       document.getElementById('app-view').classList.remove('flex');
@@ -917,17 +944,24 @@
       const { data: profile, error } = await sb.from('profiles').select('*').eq('id', userId).single();
       if (error || !profile) {
         showToast('Gagal memuat profil: ' + (error?.message || 'Profil belum terdaftar.'), 'error');
-        await sb.auth.signOut(); clearLoginForm(); return;
+        await sb.auth.signOut();
+        clearLoginForm();
+        return;
       }
       if (profile.status === 'PENDING') {
         showToast('Akun Anda masih berstatus PENDING menunggu approval ADMIN.', 'warning');
-        await sb.auth.signOut(); clearLoginForm(); return;
+        await sb.auth.signOut();
+        clearLoginForm();
+        return;
       }
       if (['REJECTED', 'DELETED'].includes(profile.status)) {
         showToast('Akun ini sudah tidak aktif.', 'error');
-        await sb.auth.signOut(); clearLoginForm(); return;
+        await sb.auth.signOut();
+        clearLoginForm();
+        return;
       }
-      currentUser = profile; currentTab = 'dashboard';
+      currentUser = profile;
+      currentTab = 'dashboard';
       document.getElementById('auth-view').classList.add('hidden');
       document.getElementById('app-view').classList.remove('hidden');
       document.getElementById('app-view').classList.add('flex');
@@ -1037,7 +1071,7 @@
         </tr>
       `).join('');
 
-      const win = window.open('', '_blank', 'width=900,height=700');
+      const win = window.open('', '_blank', 'noopener,noreferrer,width=900,height=700');
       if (!win) {
         return showToast('Izinkan pop-up browser untuk mencetak dokumen A4.', 'warning');
       }
@@ -1140,57 +1174,10 @@
     }
 
     function pushNotif(title, desc, toastType = 'info') {
-      notifItems.unshift({ title, desc, time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) });
-      if (notifItems.length > 20) notifItems.pop();
-      unreadNotifs++;
-      renderNotifPanel();
       showToast(`${title} — ${desc}`, toastType);
       playNotifSound();
       showSystemNotif(title, desc);
     }
-
-    function renderNotifPanel() {
-      const badge = document.getElementById('notif-badge');
-      const list = document.getElementById('notif-list');
-      if (!badge || !list) return;
-      badge.textContent = unreadNotifs > 9 ? '9+' : unreadNotifs;
-      badge.classList.toggle('hidden', unreadNotifs === 0);
-      list.innerHTML = notifItems.length === 0
-        ? `<p class="text-center text-xs text-slate-400 py-6">Belum ada notifikasi baru.</p>`
-        : notifItems.map(n => `
-            <div class="px-4 py-3 hover:bg-slate-50 transition">
-              <div class="flex items-center justify-between gap-2">
-                <p class="text-xs font-extrabold text-dkblue-900">${escapeHtml(n.title)}</p>
-                <span class="text-[10px] text-slate-400 shrink-0">${escapeHtml(n.time)}</span>
-              </div>
-              <p class="text-xs text-slate-600 mt-0.5">${escapeHtml(n.desc)}</p>
-            </div>
-          `).join('');
-    }
-
-    function toggleNotifPanel() {
-      const panel = document.getElementById('notif-panel');
-      const isHidden = panel.classList.contains('hidden');
-      panel.classList.toggle('hidden', !isHidden);
-      if (isHidden) {
-        unreadNotifs = 0;
-        renderNotifPanel();
-      }
-    }
-
-    function clearNotifs() {
-      notifItems = [];
-      unreadNotifs = 0;
-      renderNotifPanel();
-    }
-
-    document.addEventListener('click', (e) => {
-      const panel = document.getElementById('notif-panel');
-      const bell = document.getElementById('btn-notif-bell');
-      if (panel && bell && !panel.contains(e.target) && !bell.contains(e.target)) {
-        panel.classList.add('hidden');
-      }
-    });
 
     function setupRealtime() {
       if (realtimeChannel) sb.removeChannel(realtimeChannel);
@@ -1254,8 +1241,10 @@
           sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(20)
         ]);
         if (me) currentUser = me;
-        cacheProfiles = me ? [me] : []; cacheTransactions = txs || [];
-        cacheDeductionProposals = props || []; cacheDeductionApprovals = apps || [];
+        cacheProfiles = me ? [me] : [];
+        cacheTransactions = txs || [];
+        cacheDeductionProposals = props || [];
+        cacheDeductionApprovals = apps || [];
         cacheAnnouncements = anns || [];
       } else if (currentUser.role === 'ADMIN') {
         const [{ data: profs }, { data: txs }, { data: props }, { data: apps }, { data: anns }] = await Promise.all([
@@ -1265,8 +1254,10 @@
           sb.from('deduction_approvals').select('*'),
           sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(20)
         ]);
-        cacheProfiles = profs || []; cacheTransactions = txs || [];
-        cacheDeductionProposals = props || []; cacheDeductionApprovals = apps || [];
+        cacheProfiles = profs || [];
+        cacheTransactions = txs || [];
+        cacheDeductionProposals = props || [];
+        cacheDeductionApprovals = apps || [];
         cacheAnnouncements = anns || [];
         const me = cacheProfiles.find(p => p.id === currentUser.id);
         if (me) currentUser = me;
@@ -1279,23 +1270,32 @@
           sb.from('deduction_approvals').select('*'),
           sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(20)
         ]);
-        cacheProfiles = profs || []; cacheTransactions = txs || []; cacheAuditLogs = logs || [];
-        cacheDeductionProposals = props || []; cacheDeductionApprovals = apps || [];
+        cacheProfiles = profs || [];
+        cacheTransactions = txs || [];
+        cacheAuditLogs = logs || [];
+        cacheDeductionProposals = props || [];
+        cacheDeductionApprovals = apps || [];
         cacheAnnouncements = anns || [];
         const me = cacheProfiles.find(p => p.id === currentUser.id);
         if (me) currentUser = me;
       }
-      renderSidebar(); renderContent();
+      renderSidebar();
+      renderContent();
       if (notify) showToast('Data diperbarui.', 'info');
     }
 
     function setTab(tab) {
-      currentTab = tab; filterStatus = 'all'; filterType = 'all'; filterStartDate = ''; filterEndDate = '';
+      currentTab = tab;
+      filterStatus = 'all';
+      filterType = 'all';
+      filterStartDate = '';
+      filterEndDate = '';
       if (window.innerWidth < 1024) {
         document.getElementById('sidebar').classList.add('-translate-x-full');
         document.getElementById('sidebar-backdrop').classList.add('hidden');
       }
-      renderSidebar(); renderContent();
+      renderSidebar();
+      renderContent();
     }
 
     const getUserName = (id) => cacheProfiles.find(p => p.id === id)?.full_name || 'Pengguna';
@@ -1388,7 +1388,7 @@
         else if (currentTab === 'deposit') { title.textContent = 'Setor Tabungan Baru'; sub.textContent = 'Setoran akan berstatus PENDING hingga disetujui ADMIN.'; c.innerHTML = viewAnggotaDeposit(); }
         else if (currentTab === 'withdraw') { title.textContent = 'Pengajuan Pencairan Dana'; sub.textContent = 'Ajukan penarikan dana ke rekening tujuan Anda.'; c.innerHTML = viewAnggotaWithdraw(); }
         else if (currentTab === 'status_tracking') { title.textContent = 'Status Pencairan & Penyetoran'; sub.textContent = 'Cek apakah pengajuan Anda masih PENDING atau sudah disetujui ADMIN agar tidak terjadi dobel.'; c.innerHTML = viewAnggotaStatusTracking(); }
-        else if (currentTab === 'pts_consent') { title.textContent = 'Patungan Sosial'; sub.textContent = 'Berikan persetujuan bersama untuk kegiatan sosial anggota.'; c.innerHTML = viewAnggotaPtsConsent(); }
+        else if (currentTab === 'pts_consent') { title.textContent = 'Patungan Sosial'; sub.textContent = 'Menyetujui PTS akan otomatis memotong saldo Anda sesuai kesepakatan.'; c.innerHTML = viewAnggotaPtsConsent(); }
         else if (currentTab === 'mutations') { title.textContent = 'Monitoring Mutasi Saya'; sub.textContent = 'Riwayat lengkap setoran dan pencairan milik Anda.'; c.innerHTML = viewAnggotaMutations(); }
         else if (currentTab === 'delete_account') { title.textContent = 'Ajukan Hapus Akun'; sub.textContent = 'Penghapusan akun hanya diizinkan jika saldo tepat Rp 0.'; c.innerHTML = viewAnggotaDeleteAccount(); }
       } else if (currentUser.role === 'ADMIN') {
@@ -1396,7 +1396,7 @@
         else if (currentTab === 'approve_users') { title.textContent = 'Approval Pendaftaran Anggota'; sub.textContent = 'Setujui atau tolak calon anggota baru.'; c.innerHTML = viewAdminApproveUsers(); }
         else if (currentTab === 'approve_deposits') { title.textContent = 'Approval Setoran Dana'; sub.textContent = 'Verifikasi setoran anggota.'; c.innerHTML = viewAdminApproveTransactions('SETORAN'); }
         else if (currentTab === 'approve_withdrawals') { title.textContent = 'Approval & Proses Pencairan'; sub.textContent = 'Verifikasi saldo anggota sebelum menyetujui pencairan.'; c.innerHTML = viewAdminApproveTransactions('PENCAIRAN'); }
-        else if (currentTab === 'pts_manage') { title.textContent = 'Patungan Sosial (PTS)'; sub.textContent = 'Buat usulan dan pantau persetujuan seluruh anggota sebelum PTS dieksekusi.'; c.innerHTML = viewAdminPtsManage(); }
+        else if (currentTab === 'pts_manage') { title.textContent = 'Patungan Sosial (PTS)'; sub.textContent = 'Saldo otomatis terpotong saat masing-masing anggota menyetujui PTS.'; c.innerHTML = viewAdminPtsManage(); }
         else if (currentTab === 'approve_deletions') { title.textContent = 'Approval Hapus Akun Anggota'; sub.textContent = 'Hanya anggota dengan saldo tepat Rp 0 yang dapat dihapus.'; c.innerHTML = viewAdminApproveDeletions(); }
         else if (currentTab === 'all_mutations') { title.textContent = 'Monitoring Semua Mutasi'; sub.textContent = 'Seluruh catatan transaksi anggota.'; c.innerHTML = viewAllMutationsTable(); }
       } else {
@@ -1544,7 +1544,7 @@
       `;
     }
 
-    function toggleAllAnnTargets(btn) {
+    function toggleAllAnnTargets() {
       const cbs = [...document.querySelectorAll('.ann-target-cb')];
       const allChecked = cbs.every(cb => cb.checked);
       cbs.forEach(cb => cb.checked = !allChecked);
@@ -1776,7 +1776,6 @@
       setTab('status_tracking');
     }
 
-    // === MENU BARU: PENGECEKAN STATUS PENCAIRAN & PENYETORAN ANGGOTA ===
     function viewAnggotaStatusTracking() {
       const pendingAll = cacheTransactions.filter(t => t.status === 'PENDING').length;
       const pendingSetor = cacheTransactions.filter(t => t.type === 'SETORAN' && t.status === 'PENDING').length;
@@ -1951,7 +1950,7 @@
             <input type="text" inputmode="numeric" id="pts-amount" required oninput="formatRupiahInput(this)" placeholder="Nominal PTS (contoh: 50.000)" class="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-bold bg-white outline-none focus:ring-2 focus:ring-dkblue-600" />
             <button type="submit" class="py-2.5 btn-3d-orange text-white font-bold rounded-xl text-sm"><i class="fa-solid fa-paper-plane mr-1"></i> Ajukan PTS ke Anggota</button>
           </form>
-          <p class="text-[11px] text-slate-500">PTS hanya dapat dieksekusi setelah seluruh <strong>${anggotaAktif.length}</strong> anggota aktif memberikan persetujuan.</p>
+          <p class="text-[11px] text-slate-500">Saldo setiap anggota (<strong>${anggotaAktif.length}</strong> anggota aktif) akan <strong>otomatis terpotong</strong> saat anggota menyetujui PTS. Admin tidak perlu eksekusi manual.</p>
         </div>
 
         <div class="space-y-4">
@@ -1959,7 +1958,6 @@
             const approvals = cacheDeductionApprovals.filter(a => a.proposal_id === p.id);
             const approvedCount = approvals.filter(a => a.approved).length;
             const totalCount = approvals.length;
-            const allApproved = totalCount > 0 && approvedCount === totalCount;
             return `
               <div class="glass-panel rounded-3xl border border-white p-5 space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
@@ -1969,14 +1967,13 @@
                   </div>
                   <div class="flex items-center gap-2">
                     ${statusBadge(p.status)}
-                    ${p.status === 'PENDING' && allApproved ? `<button onclick="executePts('${p.id}')" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold"><i class="fa-solid fa-check-double mr-1"></i>Eksekusi PTS</button>` : ''}
                   </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                   ${approvals.map(a => `
                     <div class="px-3 py-2 rounded-xl border text-xs flex items-center justify-between ${a.approved ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-amber-50 border-amber-200 text-amber-800'}">
                       <span class="font-bold truncate">${escapeHtml(getUserName(a.user_id))}</span>
-                      <span class="font-black">${a.approved ? '<i class="fa-solid fa-check mr-1"></i>SETUJU' : '<i class="fa-solid fa-clock mr-1"></i>BELUM'}</span>
+                      <span class="font-black">${a.approved ? '<i class="fa-solid fa-check mr-1"></i>TERPOTONG' : '<i class="fa-solid fa-clock mr-1"></i>BELUM'}</span>
                     </div>
                   `).join('')}
                 </div>
@@ -2009,30 +2006,6 @@
       refreshAllData(false);
     }
 
-    async function executePts(proposalId) {
-      const prop = cacheDeductionProposals.find(p => p.id === proposalId);
-      const approvals = cacheDeductionApprovals.filter(a => a.proposal_id === proposalId);
-      if (!prop || approvals.some(a => !a.approved)) {
-        return showToast('Belum semua anggota menyetujui PTS ini!', 'warning');
-      }
-
-      openConfirmModal('Eksekusi Patungan Sosial (PTS)?', `Saldo seluruh anggota (${approvals.length} akun) akan dialokasikan sebesar ${formatRupiah(prop.amount)} untuk kegiatan "${prop.title}".`, async () => {
-        for (const a of approvals) {
-          await sb.from('transactions').insert({
-            user_id: a.user_id,
-            type: 'PENCAIRAN',
-            amount: prop.amount,
-            status: 'APPROVED',
-            processed_by: currentUser.id,
-            notes: `Patungan Sosial (PTS): ${prop.title}`
-          });
-        }
-        await sb.from('deduction_proposals').update({ status: 'APPROVED' }).eq('id', proposalId);
-        showToast('Patungan Sosial (PTS) berhasil dieksekusi!', 'success');
-        refreshAllData(false);
-      });
-    }
-
     function viewAnggotaPtsConsent() {
       const myApprovals = cacheDeductionApprovals.filter(a => a.user_id === currentUser.id);
       return `
@@ -2044,12 +2017,12 @@
               <div class="glass-panel rounded-3xl border border-white p-5 flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <p class="font-extrabold text-dkblue-900">PTS: ${escapeHtml(p.title)}</p>
-                  <p class="text-xs text-slate-500 mt-0.5">Nominal Patungan: <strong class="text-rose-600">${formatRupiah(p.amount)}</strong> &bull; Status: <strong>${escapeHtml(p.status)}</strong></p>
+                  <p class="text-xs text-slate-500 mt-0.5">Potongan Otomatis: <strong class="text-rose-600">${formatRupiah(p.amount)}</strong> &bull; Status Usulan: <strong>${escapeHtml(p.status)}</strong></p>
                 </div>
                 <div>
                   ${a.approved
-                    ? `<span class="px-3.5 py-2 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-bold"><i class="fa-solid fa-circle-check mr-1"></i>Anda Sudah Menyetujui</span>`
-                    : `<button onclick="approveMyPts('${a.id}', this)" class="px-4 py-2 btn-3d-orange text-white rounded-xl text-xs font-bold"><i class="fa-solid fa-handshake mr-1"></i> Setujui PTS</button>`
+                    ? `<span class="px-3.5 py-2 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-bold"><i class="fa-solid fa-circle-check mr-1"></i>Disetujui &amp; Saldo Terpotong</span>`
+                    : `<button onclick="approveMyPts('${a.id}', this)" class="px-4 py-2 btn-3d-orange text-white rounded-xl text-xs font-bold"><i class="fa-solid fa-handshake mr-1"></i> Setujui &amp; Potong Saldo</button>`
                   }
                 </div>
               </div>
@@ -2060,24 +2033,37 @@
     }
 
     async function approveMyPts(approvalId, btnEl = null) {
+      const approval = cacheDeductionApprovals.find(a => a.id === approvalId);
+      if (!approval || approval.approved) return;
+      const prop = cacheDeductionProposals.find(p => p.id === approval.proposal_id);
+
       if (btnEl) {
         btnEl.disabled = true;
         btnEl.classList.add('btn-approved-dim');
         btnEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i>Proses...`;
       }
-      const { error } = await sb.from('deduction_approvals')
-        .update({ approved: true, approved_at: new Date().toISOString() })
-        .eq('id', approvalId);
-      if (error) {
+
+      const restoreBtn = () => {
         if (btnEl) {
           btnEl.disabled = false;
           btnEl.classList.remove('btn-approved-dim');
-          btnEl.innerText = 'Setujui PTS';
+          btnEl.innerHTML = `<i class="fa-solid fa-handshake mr-1"></i> Setujui &amp; Potong Saldo`;
         }
+      };
+
+      const { error } = await sb.rpc('approve_pts_proposal', { p_approval_id: approvalId });
+      if (error) {
+        restoreBtn();
         return showToast('Gagal menyetujui PTS: ' + error.message, 'error');
       }
-      showToast('Terima kasih! Anda telah menyetujui Patungan Sosial (PTS).', 'success');
-      refreshAllData(false);
+
+      showToast(
+        prop
+          ? `PTS "${prop.title}" disetujui & saldo otomatis terpotong ${formatRupiah(prop.amount)}.`
+          : 'PTS disetujui & saldo otomatis terpotong.',
+        'success'
+      );
+      await refreshAllData(false);
     }
 
     function viewAuditDashboard() {
