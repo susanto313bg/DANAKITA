@@ -1488,7 +1488,21 @@
             if (!checkSingleDeviceSession(me)) return;
             currentUser = me;
           }
-          const dirList = Array.isArray(dir) ? dir : [];
+          let dirList = Array.isArray(dir) ? dir : [];
+          // Pastikan avatar_url anggota lain ikut dimuat (jika RPC get_member_directory belum menyertakannya)
+          const needsAvatarFetch = dirList.some(d => d.avatar_url === undefined);
+          if (needsAvatarFetch && dirList.length > 0) {
+            try {
+              const { data: avRows } = await sb.from('profiles').select('id, avatar_url');
+              if (Array.isArray(avRows) && avRows.length > 0) {
+                const avMap = new Map(avRows.map(r => [r.id, r.avatar_url]));
+                dirList = dirList.map(d => ({ ...d, avatar_url: d.avatar_url !== undefined ? d.avatar_url : (avMap.get(d.id) || null) }));
+              }
+            } catch (_) {}
+          }
+          if (me) {
+            dirList = dirList.map(d => d.id === me.id ? { ...d, avatar_url: me.avatar_url || d.avatar_url || null } : d);
+          }
           cacheProfiles = dirList.length > 0 ? dirList : (me ? [me] : []);
           cacheTransactions = txs || [];
           cacheDeductionProposals = props || [];
@@ -1698,6 +1712,15 @@
       }
     }
 
+    function renderMemberAvatar(profile, sizeClass = 'w-10 h-10', roundedClass = 'rounded-xl') {
+      const name = profile?.full_name || 'U';
+      const url = profile?.avatar_url || '';
+      if (url) {
+        return `<div class="${sizeClass} ${roundedClass} bg-dkorange-500 text-white font-extrabold flex items-center justify-center text-xs shrink-0 shadow-sm overflow-hidden border border-slate-200"><img src="${escapeHtml(url)}" alt="Foto ${escapeHtml(name)}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='${escapeHtml(getInitials(name))}'" /></div>`;
+      }
+      return `<div class="${sizeClass} ${roundedClass} bg-dkorange-500 text-white font-extrabold flex items-center justify-center text-xs shrink-0 shadow-sm">${escapeHtml(getInitials(name))}</div>`;
+    }
+
     function viewAdminMemberList() {
       const anggota = cacheProfiles
         .filter(u => u.role === 'ANGGOTA' && u.status === 'ACTIVE')
@@ -1740,7 +1763,12 @@
                   <tr class="hover:bg-slate-50">
                     <td class="px-4 py-3.5 text-center font-bold text-slate-500">${idx + 1}</td>
                     <td class="px-4 py-3.5 font-mono font-extrabold text-dkblue-800">${escapeHtml(getMemberId(u))}</td>
-                    <td class="px-4 py-3.5 font-bold text-slate-900">${escapeHtml(u.full_name)}</td>
+                    <td class="px-4 py-3.5">
+                      <div class="flex items-center gap-3">
+                        ${renderMemberAvatar(u, 'w-10 h-10', 'rounded-xl')}
+                        <span class="font-bold text-slate-900">${escapeHtml(u.full_name)}</span>
+                      </div>
+                    </td>
                     <td class="px-4 py-3.5 text-right font-extrabold text-dkblue-900 whitespace-nowrap">${formatRupiah(u.balance)}</td>
                     <td class="px-4 py-3.5 text-center">${statusBadge(u.status)}</td>
                     <td class="px-4 py-3.5 text-right whitespace-nowrap">
@@ -1800,7 +1828,12 @@
                     <tr class="hover:bg-slate-50">
                       <td class="px-4 py-3.5 text-center font-bold text-slate-500">${idx + 1}</td>
                       <td class="px-4 py-3.5 font-mono font-extrabold text-dkblue-800">${escapeHtml(rid)}</td>
-                      <td class="px-4 py-3.5 font-bold text-slate-900">${escapeHtml(u.full_name)} ${isMe ? `<span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-dkblue-100 text-dkblue-800">Anda</span>` : ''}</td>
+                      <td class="px-4 py-3.5">
+                        <div class="flex items-center gap-3">
+                          ${renderMemberAvatar(u, 'w-10 h-10', 'rounded-xl')}
+                          <div class="font-bold text-slate-900">${escapeHtml(u.full_name)} ${isMe ? `<span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-dkblue-100 text-dkblue-800">Anda</span>` : ''}</div>
+                        </div>
+                      </td>
                       <td class="px-4 py-3.5 text-center">${statusBadge(u.status)}</td>
                       <td class="px-4 py-3.5 text-right whitespace-nowrap">
                         ${isMe
